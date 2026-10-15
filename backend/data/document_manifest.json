@@ -1,0 +1,25 @@
+{
+  "manifest_version": "1.0.0",
+  "last_updated": "2026-10-16",
+  "documents": [
+    {
+      "document_id": "iphs_2022_shc_hwc_uhwc",
+      "title": "Indian Public Health Standards (IPHS) 2022 Guidelines for Sub-Health Centres / Health and Wellness Centres and Urban Health and Wellness Centres",
+      "authoritative_source_url": "https://nhsrcindia.org/sites/default/files/SHC-HWC%20%26%20UHWC%20IPHS%202022%20Guidelines%20pdf.pdf",
+      "publication_year": 2022,
+      "facility_tier_scope": [
+        "SHC_HWC",
+        "UHWC"
+      ],
+      "local_relative_path": null,
+      "expected_sha256": null,
+      "is_downloaded": false,
+      "is_verified": false,
+      "verification_basis": null,
+      "is_indexed": false,
+      "is_synthetic_demo": false,
+      "synthetic_demo_label": null,
+      "notes": "Official-source candidate from National Health Systems Resource Centre (NHSRC), Ministry of Health and Family Welfare. Authenticity, local download, and document contents have not yet been independently checked or verified in this project. Facility scope is strictly limited to SHC/HWC and UHWC; not applicable to PHC, CHC, or District Hospital tiers."
+    }
+  ]
+}
