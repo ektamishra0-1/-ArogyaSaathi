@@ -1,0 +1,90 @@
+# Operating System files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+
+# Environment and Secret files
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.cert
+
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Python Virtual Environments
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# Testing and Code Quality
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Node.js / Frontend
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.pnpm-store/
+frontend/dist/
+frontend/dist-ssr/
+*.tsbuildinfo
+
+# Local Databases, Vector Stores, and Caches
+backend/data/chroma/
+*.sqlite3
+*.db
+backend/data/cache/
+.cache/
+huggingface/
+models/
+*.bin
+*.pt
+*.onnx
+
+# IDEs and Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
