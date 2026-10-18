@@ -99,6 +99,11 @@ class DocumentMetadata(BaseModel):
         description="Provenance and governance notes regarding this source.",
     )
 
+    @property
+    def is_official_document(self) -> bool:
+        """Indicate whether the document is an official government publication rather than synthetic demo data."""
+        return not self.is_synthetic_demo
+
     @field_validator("expected_sha256")
     @classmethod
     def validate_sha256_format(cls, v: str | None) -> str | None:
@@ -186,3 +191,202 @@ class DocumentRegistry(BaseModel):
             if doc.document_id == document_id:
                 return doc
         return None
+
+
+class ExtractedPDFPage(BaseModel):
+    """Extracted text and provenance metadata for a single PDF page."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=False,
+        frozen=True,
+    )
+
+    document_id: str = Field(
+        ...,
+        min_length=1,
+        description="Stable identifier of the parent source document.",
+    )
+    document_title: str = Field(
+        ...,
+        min_length=1,
+        description="Official title of the parent source document.",
+    )
+    page_number: int = Field(
+        ...,
+        ge=1,
+        description="One-based physical page number within the source PDF document.",
+    )
+    text: str = Field(
+        default="",
+        description="Extracted plain text content. Empty string indicates a valid page with no extractable text.",
+    )
+    source_url: str = Field(
+        ...,
+        min_length=1,
+        description="Authoritative source URL of the parent document.",
+    )
+    is_official_document: bool = Field(
+        ...,
+        description="Whether this page belongs to an official government document rather than synthetic demo data.",
+    )
+    is_verified: bool = Field(
+        ...,
+        description="Whether the parent document has been independently verified against official records.",
+    )
+    is_indexed: bool = Field(
+        default=False,
+        description="Whether the document has been indexed in the retrieval store.",
+    )
+    has_text: bool = Field(
+        default=False,
+        description="Explicit flag indicating whether the page contains non-whitespace extractable text.",
+    )
+    character_count: int = Field(
+        default=0,
+        ge=0,
+        description="Total character count of the extracted text.",
+    )
+
+    @model_validator(mode="after")
+    def validate_page_provenance(self) -> "ExtractedPDFPage":
+        """Enforce strict safety rules on extracted page provenance."""
+        # Non-official or synthetic pages must never be represented as verified
+        if not self.is_official_document and self.is_verified:
+            raise ValueError(
+                "A non-official or synthetic document page cannot be marked as verified."
+            )
+        # An unverified page cannot be marked as indexed
+        if self.is_indexed and not self.is_verified:
+            raise ValueError("An unverified document page cannot be marked as indexed.")
+        # Ensure has_text and character_count accurately reflect text
+        expected_has_text = bool(self.text and self.text.strip())
+        if self.has_text != expected_has_text:
+            object.__setattr__(self, "has_text", expected_has_text)
+        if self.character_count != len(self.text):
+            object.__setattr__(self, "character_count", len(self.text))
+        return self
+
+    @classmethod
+    def from_document_page(
+        cls,
+        doc: DocumentMetadata,
+        page_number: int,
+        text: str,
+    ) -> "ExtractedPDFPage":
+        """Construct an ExtractedPDFPage from parent DocumentMetadata while preserving provenance."""
+        cleaned_text = text if text is not None else ""
+        return cls(
+            document_id=doc.document_id,
+            document_title=doc.title,
+            page_number=page_number,
+            text=cleaned_text,
+            source_url=doc.authoritative_source_url,
+            is_official_document=doc.is_official_document,
+            is_verified=doc.is_verified,
+            is_indexed=doc.is_indexed,
+            has_text=bool(cleaned_text and cleaned_text.strip()),
+            character_count=len(cleaned_text),
+        )
+
+
+class DocumentChunk(BaseModel):
+    """Searchable text chunk derived from an ExtractedPDFPage with complete source provenance."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=False,
+        frozen=True,
+    )
+
+    chunk_id: str = Field(
+        ...,
+        min_length=1,
+        max_length=256,
+        description="Deterministic, collision-resistant identifier for the chunk.",
+    )
+    document_id: str = Field(
+        ...,
+        min_length=1,
+        description="Stable identifier of the parent source document.",
+    )
+    document_title: str = Field(
+        ...,
+        min_length=1,
+        description="Official title of the parent source document.",
+    )
+    page_number: int = Field(
+        ...,
+        ge=1,
+        description="One-based physical page number within the source PDF document.",
+    )
+    source_url: str = Field(
+        ...,
+        min_length=1,
+        description="Authoritative source URL of the parent document.",
+    )
+    is_official_document: bool = Field(
+        ...,
+        description="Whether this chunk belongs to an official government document rather than synthetic demo data.",
+    )
+    is_verified: bool = Field(
+        ...,
+        description="Whether the parent document has been independently verified against official records.",
+    )
+    is_indexed: bool = Field(
+        default=False,
+        description="Whether the chunk belongs to an indexed document in the retrieval store.",
+    )
+    text: str = Field(
+        ...,
+        min_length=1,
+        description="Text content of the chunk.",
+    )
+    character_count: int = Field(
+        default=0,
+        ge=0,
+        description="Total character count of the chunk text.",
+    )
+    chunk_index: int = Field(
+        default=0,
+        ge=0,
+        description="Zero-based sequence index of this chunk within the originating page.",
+    )
+
+    @model_validator(mode="after")
+    def validate_chunk_provenance(self) -> "DocumentChunk":
+        """Enforce strict safety and provenance invariants on document chunks."""
+        # Non-official or synthetic chunks must never be represented as verified
+        if not self.is_official_document and self.is_verified:
+            raise ValueError(
+                "A non-official or synthetic document chunk cannot be marked as verified."
+            )
+        # An unverified chunk cannot be marked as indexed
+        if self.is_indexed and not self.is_verified:
+            raise ValueError("An unverified document chunk cannot be marked as indexed.")
+        if self.character_count != len(self.text):
+            object.__setattr__(self, "character_count", len(self.text))
+        return self
+
+    @classmethod
+    def from_page(
+        cls,
+        page: ExtractedPDFPage,
+        chunk_id: str,
+        text: str,
+        chunk_index: int = 0,
+    ) -> "DocumentChunk":
+        """Construct a DocumentChunk directly from an ExtractedPDFPage, preserving exact provenance."""
+        return cls(
+            chunk_id=chunk_id,
+            document_id=page.document_id,
+            document_title=page.document_title,
+            page_number=page.page_number,
+            source_url=page.source_url,
+            is_official_document=page.is_official_document,
+            is_verified=page.is_verified,
+            is_indexed=page.is_indexed,
+            text=text,
+            character_count=len(text),
+            chunk_index=chunk_index,
+        )

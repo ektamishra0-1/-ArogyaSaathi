@@ -1,4 +1,10 @@
-from app.schemas.documents import DocumentMetadata, DocumentRegistry, FacilityTier
+from app.schemas.documents import (
+    DocumentChunk,
+    DocumentMetadata,
+    DocumentRegistry,
+    ExtractedPDFPage,
+    FacilityTier,
+)
 from app.schemas.requests import HealthcareQueryRequest, SupportedLanguage
 from app.schemas.responses import (
     AbstentionResponse,
@@ -10,15 +16,19 @@ from app.schemas.responses import (
     ResponseCategory,
     SourceCitation,
 )
+from app.schemas.retrieval import BM25SearchResult
 
 __all__ = [
     "AbstentionResponse",
     "ArogyaResponse",
+    "BM25SearchResult",
     "BaseHealthcareResponse",
+    "DocumentChunk",
     "DocumentMetadata",
     "DocumentRegistry",
     "EmergencyContactInfo",
     "EmergencyResponse",
+    "ExtractedPDFPage",
     "FacilityTier",
     "HealthcareQueryRequest",
     "NavigationResponse",
