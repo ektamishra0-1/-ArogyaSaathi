@@ -16,7 +16,7 @@ from app.schemas.responses import (
     ResponseCategory,
     SourceCitation,
 )
-from app.schemas.retrieval import BM25SearchResult
+from app.schemas.retrieval import BM25SearchResult, SemanticSearchResult
 
 __all__ = [
     "AbstentionResponse",
@@ -33,6 +33,7 @@ __all__ = [
     "HealthcareQueryRequest",
     "NavigationResponse",
     "ResponseCategory",
+    "SemanticSearchResult",
     "SourceCitation",
     "SupportedLanguage",
 ]
