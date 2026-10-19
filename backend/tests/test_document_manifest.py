@@ -238,15 +238,16 @@ class TestManifestLoaderAndIntegrity:
     """Test ManifestLoader reading, checksum computation, and path traversal defense."""
 
     def test_load_initial_production_manifest(self) -> None:
-        """The actual initial manifest in backend/data must load cleanly and match IPHS constraints."""
+        """The actual production manifest in backend/data must load cleanly and match IPHS constraints."""
         loader = ManifestLoader()
         registry = loader.load_manifest()
 
         assert len(registry.documents) == 1
         iphs_doc = registry.documents[0]
 
-        # Verify stable document ID
+        # Verify stable document ID and title preserving Volume-IV
         assert iphs_doc.document_id == "iphs_2022_shc_hwc_uhwc"
+        assert "(Volume-IV)" in iphs_doc.title
 
         # Verify exact scope is restricted to SHC_HWC and UHWC
         assert set(iphs_doc.facility_tier_scope) == {FacilityTier.SHC_HWC, FacilityTier.UHWC}
@@ -254,10 +255,20 @@ class TestManifestLoaderAndIntegrity:
         assert FacilityTier.CHC not in iphs_doc.facility_tier_scope
         assert FacilityTier.DH not in iphs_doc.facility_tier_scope
 
-        # Verify not downloaded, verified, or indexed
-        assert iphs_doc.is_downloaded is False
-        assert iphs_doc.is_verified is False
+        # Verify downloaded and verified, but not indexed
+        assert iphs_doc.is_downloaded is True
+        assert iphs_doc.is_verified is True
         assert iphs_doc.is_indexed is False
+        assert iphs_doc.is_synthetic_demo is False
+
+        # Verify relative path, checksum, and verification basis
+        assert iphs_doc.local_relative_path == "iphs_2022_shc_hwc_uhwc.pdf"
+        assert (
+            iphs_doc.expected_sha256
+            == "8305677d7a095e8fb270d77d6f09bbd1dfe6b2b1606383ac7a6b0821da86dc54"
+        )
+        assert iphs_doc.verification_basis is not None
+        assert "NHSRC" in iphs_doc.verification_basis
 
         # Verify authoritative source URL matches NHSRC official link
         expected_url = (
@@ -265,6 +276,32 @@ class TestManifestLoaderAndIntegrity:
             "SHC-HWC%20%26%20UHWC%20IPHS%202022%20Guidelines%20pdf.pdf"
         )
         assert iphs_doc.authoritative_source_url == expected_url
+
+    def test_registered_iphs_document_integrity(self) -> None:
+        """The registered IPHS document exists on disk, matches its expected SHA-256, and is verified."""
+        loader = ManifestLoader()
+        registry = loader.load_manifest()
+        doc = registry.get_document("iphs_2022_shc_hwc_uhwc")
+        assert doc is not None
+
+        # Assert status invariants: downloaded and verified, not indexed
+        assert doc.is_downloaded is True
+        assert doc.is_verified is True
+        assert doc.is_indexed is False
+        assert doc.is_synthetic_demo is False
+
+        # Assert facility scope
+        assert set(doc.facility_tier_scope) == {FacilityTier.SHC_HWC, FacilityTier.UHWC}
+
+        # Assert local file inspection confirms physical file existence and checksum match
+        inspection = loader.inspect_local_file(doc)
+        assert inspection.is_path_configured is True
+        assert inspection.file_exists is True
+        assert inspection.checksum_status == ChecksumStatus.MATCH
+        assert inspection.calculated_sha256 == doc.expected_sha256
+        assert inspection.calculated_sha256 == (
+            "8305677d7a095e8fb270d77d6f09bbd1dfe6b2b1606383ac7a6b0821da86dc54"
+        )
 
     def test_missing_manifest_file_raises_error(self, tmp_path: Path) -> None:
         """Attempting to load a nonexistent manifest file raises FileNotFoundError."""

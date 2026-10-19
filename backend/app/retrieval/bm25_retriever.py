@@ -141,6 +141,7 @@ class BM25Retriever:
         allow_unverified_dev_chunks: bool = False,
         k1: float = 1.5,
         b: float = 0.75,
+        offline_evaluation_mode: bool = False,
     ) -> None:
         """Initialize the BM25 retriever.
 
@@ -153,14 +154,27 @@ class BM25Retriever:
                 warning is logged and source verification attributes remain unmutated.
             k1: BM25 term frequency saturation parameter (default 1.5).
             b: BM25 document length normalization parameter (default 0.75).
+            offline_evaluation_mode: Explicit flag for offline candidate evaluation of
+                verified chunks before production index-store promotion. Requires
+                allow_unverified_dev_chunks=False and enforces all verification checks.
 
         Raises:
             TypeError: If input arguments have invalid types.
-            ValueError: If k1 or b are negative or invalid.
+            ValueError: If k1, b, or mode flags are invalid.
         """
         if not isinstance(allow_unverified_dev_chunks, bool):
             raise TypeError(
                 f"allow_unverified_dev_chunks must be a bool, got {type(allow_unverified_dev_chunks).__name__}."
+            )
+        if not isinstance(offline_evaluation_mode, bool):
+            raise TypeError(
+                f"offline_evaluation_mode must be a bool, got {type(offline_evaluation_mode).__name__}."
+            )
+        if allow_unverified_dev_chunks and offline_evaluation_mode:
+            raise ValueError(
+                "Cannot enable both allow_unverified_dev_chunks and offline_evaluation_mode. "
+                "allow_unverified_dev_chunks is for development testing with arbitrary/synthetic chunks, "
+                "while offline_evaluation_mode is for evaluating verified candidate chunks prior to index promotion."
             )
         if document_registry is not None and not isinstance(document_registry, DocumentRegistry):
             raise TypeError(
@@ -173,6 +187,7 @@ class BM25Retriever:
 
         self._document_registry = document_registry
         self._allow_unverified_dev_chunks = allow_unverified_dev_chunks
+        self._offline_evaluation_mode = offline_evaluation_mode
         self._k1 = float(k1)
         self._b = float(b)
 
@@ -187,6 +202,11 @@ class BM25Retriever:
                 "DEVELOPMENT OPT-IN ACTIVE: allow_unverified_dev_chunks=True. "
                 "Unverified, unindexed, or synthetic chunks may be indexed for testing. "
                 "These chunks MUST NOT be treated as official verified public-health guidance."
+            )
+        elif self._offline_evaluation_mode:
+            logger.info(
+                "OFFLINE EVALUATION MODE ACTIVE: Evaluating verified candidate chunks prior to "
+                "production index promotion. Production trust status remains unindexed."
             )
 
         if chunks is not None:
@@ -208,6 +228,11 @@ class BM25Retriever:
         return self._allow_unverified_dev_chunks
 
     @property
+    def offline_evaluation_mode(self) -> bool:
+        """Whether explicitly labelled offline candidate evaluation mode is active."""
+        return self._offline_evaluation_mode
+
+    @property
     def document_registry(self) -> DocumentRegistry | None:
         """Associated DocumentRegistry, if configured."""
         return self._document_registry
@@ -215,7 +240,7 @@ class BM25Retriever:
     def _is_chunk_trusted(self, chunk: DocumentChunk) -> bool:
         """Check whether a chunk satisfies production trust and verification requirements.
 
-        In production (allow_unverified_dev_chunks=False):
+        In production (allow_unverified_dev_chunks=False, offline_evaluation_mode=False):
         - The chunk must be marked as official (not synthetic).
         - The chunk must be marked as verified.
         - The chunk must be marked as indexed.
@@ -226,6 +251,15 @@ class BM25Retriever:
 
         In development opt-in mode (allow_unverified_dev_chunks=True):
         - Any valid DocumentChunk is accepted for testing without mutating metadata.
+
+        In offline evaluation mode (offline_evaluation_mode=True):
+        - The chunk must still be official (never synthetic).
+        - The chunk must still be verified against an authoritative source.
+        - If document_registry is configured, parent document must exist, be official,
+          be verified, and match chunk provenance (title, URL).
+        - The chunk is NOT required to have is_indexed=True, enabling evaluation of
+          candidate chunks prior to production index-store promotion, without mutating
+          or falsely claiming production indexing status.
         """
         if self._allow_unverified_dev_chunks:
             return True
@@ -234,7 +268,8 @@ class BM25Retriever:
             return False
         if not chunk.is_verified:
             return False
-        if not chunk.is_indexed:
+
+        if not self._offline_evaluation_mode and not chunk.is_indexed:
             return False
 
         if self._document_registry is not None:
@@ -263,13 +298,24 @@ class BM25Retriever:
                 )
                 return False
 
-            if not doc.is_indexed or chunk.is_indexed != doc.is_indexed:
-                logger.warning(
-                    "Excluding chunk '%s': indexing status mismatch with registry document '%s'.",
-                    chunk.chunk_id,
-                    chunk.document_id,
-                )
-                return False
+            if not self._offline_evaluation_mode:
+                if not doc.is_indexed or chunk.is_indexed != doc.is_indexed:
+                    logger.warning(
+                        "Excluding chunk '%s': indexing status mismatch with registry document '%s'.",
+                        chunk.chunk_id,
+                        chunk.document_id,
+                    )
+                    return False
+            else:
+                if chunk.is_indexed != doc.is_indexed:
+                    logger.warning(
+                        "Excluding chunk '%s': chunk indexing flag (%s) does not match registry document '%s' (%s).",
+                        chunk.chunk_id,
+                        chunk.is_indexed,
+                        chunk.document_id,
+                        doc.is_indexed,
+                    )
+                    return False
 
             if chunk.document_title != doc.title:
                 logger.warning(

@@ -1,0 +1,187 @@
+{
+  "dataset_id": "iphs_2022_retrieval_eval_v1",
+  "description": "Grounded retrieval evaluation benchmark for Indian Public Health Standards (IPHS) 2022 Volume-IV (HWC-SHC & UHWC). Contains 20 expert-grounded queries across 10 service domains, including 16 answerable questions with verified source page citations and 4 unanswerable questions testing out-of-scope/tertiary edge cases.",
+  "target_document_id": "iphs_2022_shc_hwc_uhwc",
+  "questions": [
+    {
+      "question_id": "eval_q01_cphc_packages",
+      "question": "What are the twelve service packages of Comprehensive Primary Health Care (CPHC) delivered by Health and Wellness Centres?",
+      "is_answerable": true,
+      "expected_pages": [38],
+      "evidence_explanation": "Physical page 38 (Section 8: Service Provision) enumerates all 12 CPHC packages including pregnancy/childbirth, neonatal, child/adolescent, family planning, communicable, NCDs, ophthalmic/ENT, oral health, elderly/palliative, emergency/burns/trauma, and mental health.",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "services"
+    },
+    {
+      "question_id": "eval_q02_shc_population_norms",
+      "question": "What are the population coverage norms for establishing a Sub-Health Centre (HWC-SHC) in plain versus hilly or tribal areas?",
+      "is_answerable": true,
+      "expected_pages": [34],
+      "evidence_explanation": "Physical page 34 specifies one HWC-SHC per 5,000 population in plain areas and 3,000 population in hilly/tribal/desert areas.",
+      "facility_scope": ["SHC_HWC"],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_q03_uhwc_population_norms",
+      "question": "What is the population coverage norm for an Urban Health and Wellness Centre (UHWC) in urban areas?",
+      "is_answerable": true,
+      "expected_pages": [34],
+      "evidence_explanation": "Physical page 34 specifies one UHWC per 15,000 to 20,000 population, catering predominantly to poor and vulnerable populations residing in slums.",
+      "facility_scope": ["UHWC"],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_q04_uhwc_staffing_composition",
+      "question": "What is the required human resource staffing composition for an Urban Health and Wellness Centre (UHWC)?",
+      "is_answerable": true,
+      "expected_pages": [48, 49],
+      "evidence_explanation": "Physical pages 48 and 49 (Table: HR at UHWC) mandate Medical Officer (1), Staff Nurse (1), MPW Male (1), Sanitary Staff (1), and Security Staff (1), plus attached ASHA and ANM.",
+      "facility_scope": ["UHWC"],
+      "domain": "staffing"
+    },
+    {
+      "question_id": "eval_q05_anc_checkups_guidelines",
+      "question": "What antenatal care services and minimum number of ANC checkups are recommended during pregnancy at HWC-SHC?",
+      "is_answerable": true,
+      "expected_pages": [62],
+      "evidence_explanation": "Physical page 62 (Annexure 2: Service Delivery Framework) specifies early pregnancy registration, issuing MCP cards, minimum 4 ANC checkups, and screening for gestational diabetes, syphilis, and high-risk pregnancies.",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "maternal_care"
+    },
+    {
+      "question_id": "eval_q06_aefi_management",
+      "question": "How are Adverse Events Following Immunization (AEFI) identified, managed, and reported at HWC-SHC and community levels?",
+      "is_answerable": true,
+      "expected_pages": [63],
+      "evidence_explanation": "Physical page 63 mandates identification, follow-up, referral, and reporting of Adverse Events Following Immunization (AEFI).",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "immunization"
+    },
+    {
+      "question_id": "eval_q07_hcw_immunization_safety",
+      "question": "What vaccines are mandatory for the immunization and occupational safety of health care workers at public health facilities?",
+      "is_answerable": true,
+      "expected_pages": [50],
+      "evidence_explanation": "Physical page 50 (Section 8.2.3 Safety Measures for HRH) states that immunization of health care workers against Tetanus, Typhoid, and Hepatitis B should be ensured.",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "staffing"
+    },
+    {
+      "question_id": "eval_q08_medicine_storage_fefo",
+      "question": "What storage standards and dispensing principles, such as FEFO, must be followed for essential medicines and vaccines at HWCs?",
+      "is_answerable": true,
+      "expected_pages": [50],
+      "evidence_explanation": "Physical page 50 (Section 8.3 Medicines) specifies minimizing spoilage, avoiding dampness, following the 'first expiry, first out' (FEFO) principle, and maintaining cold-chain provisions.",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "medicines"
+    },
+    {
+      "question_id": "eval_q09_aspirin_dosage_precaution",
+      "question": "What is the strength and clinical precaution for Aspirin tablets listed in the Essential Medicines list for HWC-SHC/UHWC?",
+      "is_answerable": true,
+      "expected_pages": [94],
+      "evidence_explanation": "Physical page 94 (Annexure 6) lists Aspirin Tablet 75 mg with the specific precaution: 'Not to be used in suspected dengue patients and other clinical conditions without medical officer advice'.",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "medicines"
+    },
+    {
+      "question_id": "eval_q10_diagnostic_tests_available",
+      "question": "What essential rapid diagnostics and point-of-care laboratory tests are provided at HWC-SHC under Annexure 7?",
+      "is_answerable": true,
+      "expected_pages": [98],
+      "evidence_explanation": "Physical page 98 (Annexure 7) details diagnostic tests including hemoglobinometer, blood glucose, pregnancy test card, malaria rapid test, urine test strips, and syphilis screening.",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "diagnostics"
+    },
+    {
+      "question_id": "eval_q11_barrier_free_access",
+      "question": "What infrastructural features are required for barrier-free and disabled-friendly access for elderly and disabled visitors at HWC-SHC?",
+      "is_answerable": true,
+      "expected_pages": [41, 42],
+      "evidence_explanation": "Physical pages 41-42 specify anti-skid floors, tactile pathways and guiding blocks for visually challenged visitors, wheelchair ramps with railings, and reserved parking.",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_q12_fire_safety_exits",
+      "question": "What fire safety regulations and exit door standards are required for Health and Wellness Centre buildings?",
+      "is_answerable": true,
+      "expected_pages": [42, 83],
+      "evidence_explanation": "Physical page 42 and page 83 (Annexure 4) state that none of the fire exit doors should be kept locked, doors must open outwards with push-bar systems, and extinguishers and drills must be maintained.",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_q13_earthquake_disaster_prep",
+      "question": "What structural and non-structural earthquake and disaster preparedness measures are required for HWC facilities?",
+      "is_answerable": true,
+      "expected_pages": [42],
+      "evidence_explanation": "Physical page 42 specifies considering seismicity zones, post-earthquake inspections, non-structural measures like fastening shelves and almirahs, and raised floors in flood-prone areas.",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_q14_emergency_pep_protocol",
+      "question": "What emergency provision is mandated for health workers in the event of needle stick injuries or accidental HIV exposure?",
+      "is_answerable": true,
+      "expected_pages": [50],
+      "evidence_explanation": "Physical page 50 requires round-the-clock provision of Post Exposure Prophylaxis (PEP) against HIV in case of needle stick injuries.",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "emergency"
+    },
+    {
+      "question_id": "eval_q15_referral_transport_network",
+      "question": "How is the referral transport network and ambulance service structured to ensure continuum of care from HWCs?",
+      "is_answerable": true,
+      "expected_pages": [38],
+      "evidence_explanation": "Physical page 38 specifies an assured two-way referral service to primary and secondary facilities, and an equipped ambulance transport network with trained human resources.",
+      "facility_scope": ["SHC_HWC", "UHWC"],
+      "domain": "referral"
+    },
+    {
+      "question_id": "eval_q16_cho_roles_teleconsultation",
+      "question": "What are the clinical, teleconsultation, and supervisory duties of the Community Health Officer (CHO) at HWC-SHC?",
+      "is_answerable": true,
+      "expected_pages": [49, 86],
+      "evidence_explanation": "Physical pages 49 and 86 define the CHO's duties: outpatient care (20 patients/day), 40-50 teleconsultations per month, dispensing medications per standing orders, and mentoring MPWs and ASHAs.",
+      "facility_scope": ["SHC_HWC"],
+      "domain": "staffing"
+    },
+    {
+      "question_id": "eval_q17_tertiary_icu_ventilation",
+      "question": "What are the ICU bed capacity and mechanical ventilation management protocols for tertiary care hospitals under IPHS?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable: The IPHS 2022 Volume-IV document strictly governs primary Sub-Health Centres and Urban Health and Wellness Centres. Tertiary ICU capacity and mechanical ventilator management protocols are outside the scope of Volume-IV.",
+      "facility_scope": [],
+      "domain": "unanswerable"
+    },
+    {
+      "question_id": "eval_q18_cardiac_bypass_surgery",
+      "question": "What is the surgical procedure and post-operative recovery protocol for open heart coronary artery bypass surgery?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable: Advanced cardiothoracic surgery and open-heart bypass recovery protocols are specialized tertiary procedures not performed or covered in primary HWC-SHC/UHWC guidelines.",
+      "facility_scope": [],
+      "domain": "unanswerable"
+    },
+    {
+      "question_id": "eval_q19_chemotherapy_lung_cancer",
+      "question": "What are the chemotherapy drug dosage regimens for stage IV lung cancer treatment under primary health guidelines?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable: Oncological staging and intravenous chemotherapy regimens require specialized tertiary oncology centres; primary care HWC-SHC guidelines provide only screening and palliative support without chemotherapy protocols.",
+      "facility_scope": [],
+      "domain": "unanswerable"
+    },
+    {
+      "question_id": "eval_q20_private_mri_fee_schedule",
+      "question": "What is the detailed fee schedule and user charges for outpatient MRI scans at private commercial diagnostic centres?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable: The IPHS Volume-IV standard governs public health facility norms where essential medicines and diagnostics are provided free of cost, and does not regulate commercial pricing or fee schedules for private MRI diagnostic centres.",
+      "facility_scope": [],
+      "domain": "unanswerable"
+    }
+  ]
+}

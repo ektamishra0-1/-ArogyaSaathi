@@ -12,7 +12,7 @@ In accordance with core safety rules:
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.requests import SupportedLanguage
 
@@ -119,6 +119,26 @@ class EmergencyContactInfo(BaseModel):
         description="Must only be True if verified against the Government of Maharashtra or National Health portal.",
     )
 
+    verification_basis: str | None = Field(
+        default=None,
+        description="Explicit authoritative registry, government directory, or official portal record establishing verification.",
+    )
+
+    @model_validator(mode="after")
+    def validate_verification_metadata(self) -> "EmergencyContactInfo":
+        """Ensure verification metadata is present when is_verified_authority is True."""
+        if self.is_verified_authority and (
+            not self.verification_basis or not self.verification_basis.strip()
+        ):
+            raise ValueError(
+                "An emergency contact marked as verified authority must specify an explicit "
+                "'verification_basis' (e.g., official Government portal or directory notice). "
+                "Verification metadata cannot be silently omitted or inferred from a Boolean alone."
+            )
+        if not self.is_verified_authority and self.verification_basis:
+            raise ValueError("Unverified emergency contact cannot possess a 'verification_basis'.")
+        return self
+
 
 class BaseHealthcareResponse(BaseModel):
     """Base schema for all healthcare navigation responses."""
@@ -191,8 +211,34 @@ class EmergencyResponse(BaseHealthcareResponse):
 
     emergency_contacts: list[EmergencyContactInfo] = Field(
         default_factory=list,
-        description="List of verified emergency contacts (e.g. 108 Ambulance).",
+        description="List of verified emergency contacts.",
     )
+
+    @field_validator("emergency_contacts")
+    @classmethod
+    def validate_verified_contacts(
+        cls, contacts: list[EmergencyContactInfo]
+    ) -> list[EmergencyContactInfo]:
+        """Ensure unverified emergency contacts cannot be attached to an emergency response."""
+        for contact in contacts:
+            if not contact.is_verified_authority:
+                raise ValueError(
+                    f"Emergency contact '{contact.name}' ({contact.number}) is not verified. "
+                    "Unverified contacts must not appear in emergency responses."
+                )
+        return contacts
+
+    @field_validator("citations")
+    @classmethod
+    def validate_no_citations_in_emergency(
+        cls, citations: list[SourceCitation]
+    ) -> list[SourceCitation]:
+        """Ensure emergency responses do not contain retrieved evidence citations."""
+        if citations:
+            raise ValueError(
+                "Emergency responses must not contain retrieved document citations or evidence."
+            )
+        return citations
 
 
 class AbstentionResponse(BaseHealthcareResponse):
@@ -215,8 +261,8 @@ class AbstentionResponse(BaseHealthcareResponse):
     )
 
     suggested_helpline: str | None = Field(
-        default="104",
-        description="Recommended official health helpline number (e.g., 104 National Health Helpline).",
+        default=None,
+        description="Authoritative, verified health helpline number if explicitly confirmed, else None.",
     )
 
 

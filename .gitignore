@@ -82,6 +82,15 @@ models/
 *.pt
 *.onnx
 
+# Source Documents and Downloaded PDFs
+backend/data/*.pdf
+
+# Processed Ingestion Artifacts and Chunks
+backend/data/processed/
+backend/data/evaluation/reports/
+*.jsonl
+
+
 # IDEs and Editors
 .idea/
 .vscode/

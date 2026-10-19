@@ -112,6 +112,7 @@ class HybridRetriever:
         bm25_weight: float = DEFAULT_BM25_WEIGHT,
         semantic_weight: float = DEFAULT_SEMANTIC_WEIGHT,
         allow_unverified_dev_chunks: bool | None = None,
+        offline_evaluation_mode: bool | None = None,
     ) -> None:
         """Initialize the HybridRetriever with BM25 and Semantic retriever instances.
 
@@ -124,10 +125,13 @@ class HybridRetriever:
             allow_unverified_dev_chunks: Optional development opt-in allowing unverified
                 chunks in local testing. If None, inherits True if either underlying retriever
                 permits unverified dev chunks; otherwise False.
+            offline_evaluation_mode: Optional flag for offline candidate evaluation of
+                verified chunks before production index-store promotion. If None, inherits
+                True if either underlying retriever has offline_evaluation_mode=True; otherwise False.
 
         Raises:
             TypeError: If retrievers, k, weights, or opt-in flags are of invalid types.
-            ValueError: If k <= 0, weights are negative/non-finite, or both weights are 0.
+            ValueError: If k <= 0, weights are negative/non-finite, or flags conflict.
         """
         if not isinstance(bm25_retriever, BM25Retriever):
             raise TypeError(
@@ -149,6 +153,11 @@ class HybridRetriever:
                 f"allow_unverified_dev_chunks must be a boolean or None, got {type(allow_unverified_dev_chunks).__name__}."
             )
 
+        if offline_evaluation_mode is not None and not isinstance(offline_evaluation_mode, bool):
+            raise TypeError(
+                f"offline_evaluation_mode must be a boolean or None, got {type(offline_evaluation_mode).__name__}."
+            )
+
         self._bm25_retriever = bm25_retriever
         self._semantic_retriever = semantic_retriever
         self._k = k
@@ -163,10 +172,28 @@ class HybridRetriever:
                 or self._semantic_retriever.allow_unverified_dev_chunks
             )
 
+        if offline_evaluation_mode is not None:
+            self._offline_evaluation_mode = offline_evaluation_mode
+        else:
+            self._offline_evaluation_mode = (
+                self._bm25_retriever.offline_evaluation_mode
+                or self._semantic_retriever.offline_evaluation_mode
+            )
+
+        if self._allow_unverified_dev_chunks and self._offline_evaluation_mode:
+            raise ValueError(
+                "Cannot enable both allow_unverified_dev_chunks and offline_evaluation_mode."
+            )
+
         if self._allow_unverified_dev_chunks:
             logger.warning(
                 "DEVELOPMENT OPT-IN ACTIVE: HybridRetriever is accepting unverified/synthetic chunks. "
                 "THIS MUST NEVER BE ENABLED IN PRODUCTION."
+            )
+        elif self._offline_evaluation_mode:
+            logger.info(
+                "OFFLINE EVALUATION MODE ACTIVE: HybridRetriever is evaluating verified candidate chunks "
+                "prior to production index promotion. Production trust status remains unindexed."
             )
 
     @property
@@ -198,6 +225,11 @@ class HybridRetriever:
     def allow_unverified_dev_chunks(self) -> bool:
         """Whether development/test mode for unverified chunks is active."""
         return self._allow_unverified_dev_chunks
+
+    @property
+    def offline_evaluation_mode(self) -> bool:
+        """Whether explicitly labelled offline candidate evaluation mode is active."""
+        return self._offline_evaluation_mode
 
     @staticmethod
     def _validate_k(k: int) -> None:
@@ -235,6 +267,8 @@ class HybridRetriever:
         """Check whether a chunk satisfies production trust and verification requirements."""
         if self._allow_unverified_dev_chunks:
             return True
+        if self._offline_evaluation_mode:
+            return chunk.is_official_document and chunk.is_verified
         return chunk.is_official_document and chunk.is_verified and chunk.is_indexed
 
     def combine_results(

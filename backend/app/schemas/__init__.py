@@ -1,9 +1,23 @@
+from app.schemas.context import (
+    AbstentionReason,
+    EvidencePassage,
+    GroundedContext,
+    GroundedContextStatus,
+    SufficiencyPolicy,
+)
 from app.schemas.documents import (
     DocumentChunk,
     DocumentMetadata,
     DocumentRegistry,
     ExtractedPDFPage,
     FacilityTier,
+)
+from app.schemas.evaluation import (
+    EvalDataset,
+    EvalQuestion,
+    QuestionEvaluationResult,
+    RetrievalEvaluationReport,
+    RetrievedChunkCitation,
 )
 from app.schemas.requests import HealthcareQueryRequest, SupportedLanguage
 from app.schemas.responses import (
@@ -24,6 +38,7 @@ from app.schemas.retrieval import (
 )
 
 __all__ = [
+    "AbstentionReason",
     "AbstentionResponse",
     "ArogyaResponse",
     "BM25SearchResult",
@@ -33,14 +48,23 @@ __all__ = [
     "DocumentRegistry",
     "EmergencyContactInfo",
     "EmergencyResponse",
+    "EvalDataset",
+    "EvalQuestion",
+    "EvidencePassage",
     "ExtractedPDFPage",
     "FacilityTier",
+    "GroundedContext",
+    "GroundedContextStatus",
     "HealthcareQueryRequest",
     "HybridSearchResponse",
     "HybridSearchResult",
     "NavigationResponse",
+    "QuestionEvaluationResult",
     "ResponseCategory",
+    "RetrievalEvaluationReport",
+    "RetrievedChunkCitation",
     "SemanticSearchResult",
     "SourceCitation",
+    "SufficiencyPolicy",
     "SupportedLanguage",
 ]

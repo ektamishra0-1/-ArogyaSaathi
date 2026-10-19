@@ -22,6 +22,7 @@ from app.retrieval.hybrid_retriever import (
     HybridRetriever,
     PartialRetrievalFailureError,
 )
+from app.retrieval.retrieval_evaluator import RetrievalEvaluator, run_evaluation
 from app.retrieval.semantic_retriever import SemanticRetriever
 from app.schemas.retrieval import (
     BM25SearchResult,
@@ -47,9 +48,11 @@ __all__ = [
     "HybridSearchResult",
     "NonFiniteEmbeddingError",
     "PartialRetrievalFailureError",
+    "RetrievalEvaluator",
     "RobustBM25Okapi",
     "SemanticRetriever",
     "SemanticSearchResult",
     "SentenceTransformerEmbeddingModel",
+    "run_evaluation",
     "tokenize",
 ]

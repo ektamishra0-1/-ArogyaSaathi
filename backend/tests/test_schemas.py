@@ -240,6 +240,7 @@ class TestResponseSchemas:
             number="108",
             description="Toll-free 24/7 emergency medical ambulance service.",
             is_verified_authority=True,
+            verification_basis="Government of Maharashtra Public Health Department Directory",
         )
         resp = EmergencyResponse(
             response_text="Emergency condition indicated. Please call emergency services immediately.",
@@ -252,6 +253,99 @@ class TestResponseSchemas:
         assert len(resp.emergency_contacts) == 1
         assert resp.emergency_contacts[0].number == "108"
         assert resp.emergency_contacts[0].is_verified_authority is True
+        assert (
+            resp.emergency_contacts[0].verification_basis
+            == "Government of Maharashtra Public Health Department Directory"
+        )
+
+    def test_emergency_contact_requires_verification_basis(self) -> None:
+        """EmergencyContactInfo cannot claim is_verified_authority=True without verification_basis."""
+        with pytest.raises(ValidationError, match="must specify an explicit 'verification_basis'"):
+            EmergencyContactInfo(
+                name="Ambulance",
+                number="108",
+                is_verified_authority=True,
+            )
+
+        with pytest.raises(ValidationError, match="must specify an explicit 'verification_basis'"):
+            EmergencyContactInfo(
+                name="Ambulance",
+                number="108",
+                is_verified_authority=True,
+                verification_basis="   ",
+            )
+
+    def test_emergency_contact_unverified_cannot_have_verification_basis(self) -> None:
+        """EmergencyContactInfo cannot possess verification_basis if is_verified_authority is False."""
+        with pytest.raises(ValidationError, match="cannot possess a 'verification_basis'"):
+            EmergencyContactInfo(
+                name="Ambulance",
+                number="108",
+                is_verified_authority=False,
+                verification_basis="Some Registry",
+            )
+
+    def test_emergency_response_rejects_unverified_contacts(self) -> None:
+        """EmergencyResponse must reject any emergency contact where is_verified_authority is False."""
+        unverified_contact = EmergencyContactInfo(
+            name="Unverified Helpline",
+            number="108",
+            is_verified_authority=False,
+        )
+        with pytest.raises(ValidationError, match="is not verified"):
+            EmergencyResponse(
+                response_text="Emergency condition indicated.",
+                language=SupportedLanguage.EN,
+                emergency_contacts=[unverified_contact],
+            )
+
+    def test_emergency_response_rejects_citations(self) -> None:
+        """EmergencyResponse must reject any attached citations or retrieved evidence."""
+        citation = SourceCitation(
+            document_title="IPHS Guidelines",
+            is_official_document=True,
+            is_verified=True,
+            verification_source="NHSRC",
+        )
+        with pytest.raises(ValidationError, match="must not contain retrieved document citations"):
+            EmergencyResponse(
+                response_text="Emergency condition indicated.",
+                language=SupportedLanguage.EN,
+                citations=[citation],
+            )
+
+        # Empty citations list is accepted
+        resp = EmergencyResponse(
+            response_text="Emergency condition indicated.",
+            language=SupportedLanguage.EN,
+            citations=[],
+        )
+        assert resp.citations == []
+
+    def test_emergency_response_rejects_contact_missing_verification_metadata(self) -> None:
+        """EmergencyResponse must reject any contact where verification_basis is empty or missing."""
+        payload = {
+            "response_text": "Emergency condition indicated.",
+            "language": SupportedLanguage.EN,
+            "emergency_contacts": [
+                {
+                    "name": "Ambulance",
+                    "number": "108",
+                    "is_verified_authority": True,
+                }
+            ],
+        }
+        with pytest.raises(ValidationError, match="must specify an explicit 'verification_basis'"):
+            EmergencyResponse.model_validate(payload)
+
+    def test_abstention_response_default_helpline_is_none(self) -> None:
+        """AbstentionResponse must not default to any unverified phone numbers."""
+        resp = AbstentionResponse(
+            response_text="I do not have verified official information.",
+            language=SupportedLanguage.EN,
+            abstention_reason="Insufficient evidence.",
+        )
+        assert resp.suggested_helpline is None
 
     def test_abstention_response_structure(self) -> None:
         """AbstentionResponse models safe refusal when evidence is absent."""
@@ -290,7 +384,7 @@ class TestResponseSchemas:
         # 2. Deserialize Emergency payload
         emerg_payload = {
             "category": "emergency",
-            "response_text": "Call 108 immediately.",
+            "response_text": "Emergency assistance is needed.",
             "language": "hi",
             "is_emergency": True,
             "is_grounded": False,
@@ -299,6 +393,7 @@ class TestResponseSchemas:
                     "name": "Ambulance",
                     "number": "108",
                     "is_verified_authority": True,
+                    "verification_basis": "National Health Mission Maharashtra Directory",
                 }
             ],
         }

@@ -79,6 +79,7 @@ class SemanticRetriever:
         chunks: Sequence[DocumentChunk] | None = None,
         document_registry: DocumentRegistry | None = None,
         allow_unverified_dev_chunks: bool = False,
+        offline_evaluation_mode: bool = False,
     ) -> None:
         """Initialize the SemanticRetriever with an embedding model and optional chunks.
 
@@ -88,9 +89,13 @@ class SemanticRetriever:
             document_registry: Optional DocumentRegistry for cross-verifying chunk provenance.
             allow_unverified_dev_chunks: Development opt-in allowing unverified/synthetic
                 chunks to be indexed for local testing. In production, this MUST remain False.
+            offline_evaluation_mode: Explicit flag for offline candidate evaluation of
+                verified chunks before production index-store promotion. Requires
+                allow_unverified_dev_chunks=False and enforces all verification checks.
 
         Raises:
-            TypeError: If embedding_model is not an instance of EmbeddingModel.
+            TypeError: If embedding_model is not an instance of EmbeddingModel or flags have invalid types.
+            ValueError: If conflicting mode flags are enabled.
         """
         if not isinstance(embedding_model, EmbeddingModel):
             raise TypeError(
@@ -102,6 +107,18 @@ class SemanticRetriever:
                 f"allow_unverified_dev_chunks must be a boolean, got {type(allow_unverified_dev_chunks).__name__}."
             )
 
+        if not isinstance(offline_evaluation_mode, bool):
+            raise TypeError(
+                f"offline_evaluation_mode must be a boolean, got {type(offline_evaluation_mode).__name__}."
+            )
+
+        if allow_unverified_dev_chunks and offline_evaluation_mode:
+            raise ValueError(
+                "Cannot enable both allow_unverified_dev_chunks and offline_evaluation_mode. "
+                "allow_unverified_dev_chunks is for development testing with arbitrary/synthetic chunks, "
+                "while offline_evaluation_mode is for evaluating verified candidate chunks prior to index promotion."
+            )
+
         if document_registry is not None and not isinstance(document_registry, DocumentRegistry):
             raise TypeError(
                 f"document_registry must be a DocumentRegistry or None, got {type(document_registry).__name__}."
@@ -110,6 +127,7 @@ class SemanticRetriever:
         self._embedding_model = embedding_model
         self._document_registry = document_registry
         self._allow_unverified_dev_chunks = allow_unverified_dev_chunks
+        self._offline_evaluation_mode = offline_evaluation_mode
 
         self._indexed_chunks: list[DocumentChunk] = []
         self._indexed_chunks_by_id: dict[str, DocumentChunk] = {}
@@ -119,6 +137,11 @@ class SemanticRetriever:
             logger.warning(
                 "DEVELOPMENT OPT-IN ACTIVE: SemanticRetriever is accepting unverified/synthetic chunks. "
                 "THIS MUST NEVER BE ENABLED IN PRODUCTION."
+            )
+        elif self._offline_evaluation_mode:
+            logger.info(
+                "OFFLINE EVALUATION MODE ACTIVE: Evaluating verified candidate chunks prior to "
+                "production index promotion. Production trust status remains unindexed."
             )
 
         if chunks is not None:
@@ -145,6 +168,11 @@ class SemanticRetriever:
         return self._allow_unverified_dev_chunks
 
     @property
+    def offline_evaluation_mode(self) -> bool:
+        """Whether explicitly labelled offline candidate evaluation mode is active."""
+        return self._offline_evaluation_mode
+
+    @property
     def document_registry(self) -> DocumentRegistry | None:
         """Associated DocumentRegistry, if configured."""
         return self._document_registry
@@ -152,7 +180,7 @@ class SemanticRetriever:
     def _is_chunk_trusted(self, chunk: DocumentChunk) -> bool:
         """Check whether a chunk satisfies production trust and verification requirements.
 
-        In production (allow_unverified_dev_chunks=False):
+        In production (allow_unverified_dev_chunks=False, offline_evaluation_mode=False):
         - The chunk must be marked as official (not synthetic).
         - The chunk must be marked as verified.
         - The chunk must be marked as indexed.
@@ -163,6 +191,15 @@ class SemanticRetriever:
 
         In development opt-in mode (allow_unverified_dev_chunks=True):
         - Any valid DocumentChunk is accepted for testing without mutating metadata.
+
+        In offline evaluation mode (offline_evaluation_mode=True):
+        - The chunk must still be official (never synthetic).
+        - The chunk must still be verified against an authoritative source.
+        - If document_registry is configured, parent document must exist, be official,
+          be verified, and match chunk provenance (title, URL).
+        - The chunk is NOT required to have is_indexed=True, enabling evaluation of
+          candidate chunks prior to production index-store promotion, without mutating
+          or falsely claiming production indexing status.
         """
         if self._allow_unverified_dev_chunks:
             return True
@@ -171,7 +208,8 @@ class SemanticRetriever:
             return False
         if not chunk.is_verified:
             return False
-        if not chunk.is_indexed:
+
+        if not self._offline_evaluation_mode and not chunk.is_indexed:
             return False
 
         if self._document_registry is not None:
@@ -200,13 +238,24 @@ class SemanticRetriever:
                 )
                 return False
 
-            if not doc.is_indexed or chunk.is_indexed != doc.is_indexed:
-                logger.warning(
-                    "Excluding chunk '%s': indexing status mismatch with registry document '%s'.",
-                    chunk.chunk_id,
-                    chunk.document_id,
-                )
-                return False
+            if not self._offline_evaluation_mode:
+                if not doc.is_indexed or chunk.is_indexed != doc.is_indexed:
+                    logger.warning(
+                        "Excluding chunk '%s': indexing status mismatch with registry document '%s'.",
+                        chunk.chunk_id,
+                        chunk.document_id,
+                    )
+                    return False
+            else:
+                if chunk.is_indexed != doc.is_indexed:
+                    logger.warning(
+                        "Excluding chunk '%s': chunk indexing flag (%s) does not match registry document '%s' (%s).",
+                        chunk.chunk_id,
+                        chunk.is_indexed,
+                        chunk.document_id,
+                        doc.is_indexed,
+                    )
+                    return False
 
             if chunk.document_title != doc.title:
                 logger.warning(

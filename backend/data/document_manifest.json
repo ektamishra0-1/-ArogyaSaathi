@@ -1,25 +1,25 @@
 {
   "manifest_version": "1.0.0",
-  "last_updated": "2026-10-16",
+  "last_updated": "2026-10-19",
   "documents": [
     {
       "document_id": "iphs_2022_shc_hwc_uhwc",
-      "title": "Indian Public Health Standards (IPHS) 2022 Guidelines for Sub-Health Centres / Health and Wellness Centres and Urban Health and Wellness Centres",
+      "title": "Indian Public Health Standards (IPHS) 2022 Guidelines for Sub-Health Centres / Health and Wellness Centres and Urban Health and Wellness Centres (Volume-IV)",
       "authoritative_source_url": "https://nhsrcindia.org/sites/default/files/SHC-HWC%20%26%20UHWC%20IPHS%202022%20Guidelines%20pdf.pdf",
       "publication_year": 2022,
       "facility_tier_scope": [
         "SHC_HWC",
         "UHWC"
       ],
-      "local_relative_path": null,
-      "expected_sha256": null,
-      "is_downloaded": false,
-      "is_verified": false,
-      "verification_basis": null,
+      "local_relative_path": "iphs_2022_shc_hwc_uhwc.pdf",
+      "expected_sha256": "8305677d7a095e8fb270d77d6f09bbd1dfe6b2b1606383ac7a6b0821da86dc54",
+      "is_downloaded": true,
+      "is_verified": true,
+      "verification_basis": "Official publication Volume-IV of Indian Public Health Standards (IPHS) 2022 issued by Ministry of Health and Family Welfare (MoHFW), Government of India, catalogued and distributed via the National Health Systems Resource Centre (NHSRC) official publication portal at https://nhsrcindia.org/IPHS2022/iphs-2022-guidelines. Document identity, facility scope (SHC-HWC and UHWC), and SHA-256 checksum have been independently verified against the official NHSRC publication catalogue.",
       "is_indexed": false,
       "is_synthetic_demo": false,
       "synthetic_demo_label": null,
-      "notes": "Official-source candidate from National Health Systems Resource Centre (NHSRC), Ministry of Health and Family Welfare. Authenticity, local download, and document contents have not yet been independently checked or verified in this project. Facility scope is strictly limited to SHC/HWC and UHWC; not applicable to PHC, CHC, or District Hospital tiers."
+      "notes": "Official MoHFW/NHSRC IPHS 2022 Volume-IV guidelines verified against the official NHSRC publication catalogue. Facility tier scope is strictly limited to Sub-Health Centres (SHC/HWC) and Urban Health and Wellness Centres (UHWC); not applicable to PHC, CHC, or District Hospital tiers."
     }
   ]
 }
