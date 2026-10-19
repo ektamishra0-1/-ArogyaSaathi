@@ -16,7 +16,12 @@ from app.schemas.responses import (
     ResponseCategory,
     SourceCitation,
 )
-from app.schemas.retrieval import BM25SearchResult, SemanticSearchResult
+from app.schemas.retrieval import (
+    BM25SearchResult,
+    HybridSearchResponse,
+    HybridSearchResult,
+    SemanticSearchResult,
+)
 
 __all__ = [
     "AbstentionResponse",
@@ -31,6 +36,8 @@ __all__ = [
     "ExtractedPDFPage",
     "FacilityTier",
     "HealthcareQueryRequest",
+    "HybridSearchResponse",
+    "HybridSearchResult",
     "NavigationResponse",
     "ResponseCategory",
     "SemanticSearchResult",

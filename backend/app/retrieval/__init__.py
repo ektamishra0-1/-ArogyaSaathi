@@ -16,12 +16,24 @@ from app.retrieval.embedding_model import (
     NonFiniteEmbeddingError,
     SentenceTransformerEmbeddingModel,
 )
+from app.retrieval.hybrid_retriever import (
+    ConflictingChunkError,
+    HybridRetrievalError,
+    HybridRetriever,
+    PartialRetrievalFailureError,
+)
 from app.retrieval.semantic_retriever import SemanticRetriever
-from app.schemas.retrieval import BM25SearchResult, SemanticSearchResult
+from app.schemas.retrieval import (
+    BM25SearchResult,
+    HybridSearchResponse,
+    HybridSearchResult,
+    SemanticSearchResult,
+)
 
 __all__ = [
     "BM25Retriever",
     "BM25SearchResult",
+    "ConflictingChunkError",
     "EmbeddingDimensionMismatchError",
     "EmbeddingInferenceError",
     "EmbeddingModel",
@@ -29,7 +41,12 @@ __all__ = [
     "EmbeddingModelLoadError",
     "EmbeddingModelNotAvailableError",
     "FakeEmbeddingModel",
+    "HybridRetrievalError",
+    "HybridRetriever",
+    "HybridSearchResponse",
+    "HybridSearchResult",
     "NonFiniteEmbeddingError",
+    "PartialRetrievalFailureError",
     "RobustBM25Okapi",
     "SemanticRetriever",
     "SemanticSearchResult",
