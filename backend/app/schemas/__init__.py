@@ -19,6 +19,14 @@ from app.schemas.evaluation import (
     RetrievalEvaluationReport,
     RetrievedChunkCitation,
 )
+from app.schemas.prompt_evaluation import (
+    CaseEvaluationResult,
+    EvaluationMetricResult,
+    MetricStatus,
+    PromptEvalCategory,
+    PromptEvalDataset,
+    PromptTestCase,
+)
 from app.schemas.requests import HealthcareQueryRequest, SupportedLanguage
 from app.schemas.responses import (
     AbstentionResponse,
@@ -43,6 +51,7 @@ __all__ = [
     "ArogyaResponse",
     "BM25SearchResult",
     "BaseHealthcareResponse",
+    "CaseEvaluationResult",
     "DocumentChunk",
     "DocumentMetadata",
     "DocumentRegistry",
@@ -50,6 +59,7 @@ __all__ = [
     "EmergencyResponse",
     "EvalDataset",
     "EvalQuestion",
+    "EvaluationMetricResult",
     "EvidencePassage",
     "ExtractedPDFPage",
     "FacilityTier",
@@ -58,7 +68,11 @@ __all__ = [
     "HealthcareQueryRequest",
     "HybridSearchResponse",
     "HybridSearchResult",
+    "MetricStatus",
     "NavigationResponse",
+    "PromptEvalCategory",
+    "PromptEvalDataset",
+    "PromptTestCase",
     "QuestionEvaluationResult",
     "ResponseCategory",
     "RetrievalEvaluationReport",
