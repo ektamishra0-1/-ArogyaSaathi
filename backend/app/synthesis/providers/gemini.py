@@ -674,6 +674,7 @@ class GeminiProvider(LLMProvider):
                 "seed_supported": True,
                 "finish_reason": finish_reason,
                 "raw_finish_reason": raw_finish_reason,
+                "retry_count": attempt - 1,
                 "prompt_metadata": prompt_meta,
                 "model_version": model_version,
                 "usage_reported": usage_reported,

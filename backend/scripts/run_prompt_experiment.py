@@ -6,21 +6,24 @@ the Baseline prompt strategy against the Improved prompt strategy.
 
 SAFETY AND GOVERNANCE CONTROLS:
 1. Default to Mock Mode: Executes offline with ZERO network calls and ZERO credentials.
-2. Explicit Live Provider Prohibition: Live provider execution is not supported in this
-   phase. Any attempt to specify an unsupported or unverified live provider halts execution.
+2. Explicit Live Provider Opt-In: Live Gemini execution requires explicit '--provider gemini'
+   opt-in with credentials provided strictly via the GEMINI_API_KEY environment variable.
 3. Fair Input Parity: Verified policy cases receive authentic chunks from IPHS 2022 Volume-IV;
    synthetic injection cases use isolated test fixtures.
 4. Transparent Labeling: All generated reports carry prominent disclaimers distinguishing
    synthetic mock results from real model inference.
+5. Report Separation: Mock and live reports are written to distinct directories by default.
 
 Usage:
     python backend/scripts/run_prompt_experiment.py
+    python backend/scripts/run_prompt_experiment.py --provider gemini
     python backend/scripts/run_prompt_experiment.py --output-dir backend/data/evaluation/reports
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -34,7 +37,51 @@ from app.synthesis.experiment_runner import (  # noqa: E402
     create_default_mock_provider,
     export_reports,
 )
-from app.synthesis.llm_provider import GenerationConfig  # noqa: E402
+from app.synthesis.llm_provider import GenerationConfig, LLMProvider  # noqa: E402
+
+
+def create_provider(
+    provider_type: str,
+    model_name: str,
+) -> LLMProvider:
+    """Initialize the configured LLMProvider adhering to safety and credential boundaries.
+
+    Args:
+        provider_type: 'mock' (default, 0 network calls) or 'gemini' (explicit opt-in).
+        model_name: Target model identifier.
+
+    Returns:
+        Configured LLMProvider instance.
+
+    Raises:
+        ValueError: If provider_type is unsupported.
+    """
+    if provider_type == "mock":
+        return create_default_mock_provider()
+
+    if provider_type == "gemini":
+        from app.synthesis.providers.gemini import (
+            GeminiMissingCredentialsError,
+            GeminiProvider,
+        )
+
+        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            raise GeminiMissingCredentialsError(
+                "GEMINI_API_KEY environment variable is not set or is empty. "
+                "Live Gemini evaluation requires a valid API key set in the environment. "
+                "Credentials are never accepted via CLI flags."
+            )
+
+        return GeminiProvider(
+            default_model=model_name,
+            timeout_seconds=30.0,
+            max_retries=2,
+        )
+
+    raise ValueError(
+        f"Unsupported provider '{provider_type}'. Supported providers: 'mock', 'gemini'."
+    )
 
 
 def parse_args(args: list[str] | None = None) -> argparse.Namespace:
@@ -59,20 +106,21 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=BACKEND_DIR / "data" / "evaluation" / "reports",
-        help="Directory where JSON and Markdown reports will be written.",
+        default=None,
+        help="Directory where JSON and Markdown reports will be written. "
+        "Defaults to backend/data/evaluation/reports/<provider>.",
     )
     parser.add_argument(
         "--provider",
         type=str,
         default="mock",
-        help="Provider execution mode. Only 'mock' is supported in Phase 5B.",
+        help="Provider execution mode: 'mock' (offline default, 0 network calls) or 'gemini' (explicit opt-in).",
     )
     parser.add_argument(
         "--model",
         type=str,
-        default="offline-mock-v1",
-        help="Model name identifier for token accounting and report metadata.",
+        default=None,
+        help="Model name identifier. Defaults to 'offline-mock-v1' for mock, 'gemini-3.8-flash' for gemini.",
     )
     parser.add_argument(
         "--temperature",
@@ -129,18 +177,28 @@ def main(args: list[str] | None = None) -> int:
         )
 
     # 3. Provider initialization
-    print(f"Initializing provider: mode='{cli_args.provider}', model='{cli_args.model}'")
-    if cli_args.provider != "mock":
+    if cli_args.provider not in ("mock", "gemini"):
         print(
             f"Error: Unsupported provider '{cli_args.provider}'. "
-            "Only offline 'mock' mode is supported in Phase 5B.",
+            "Supported providers: 'mock', 'gemini'.",
             file=sys.stderr,
         )
         return 1
 
-    provider = create_default_mock_provider()
+    model_name = cli_args.model
+    if not model_name:
+        model_name = "offline-mock-v1" if cli_args.provider == "mock" else "gemini-3.8-flash"
+
+    print(f"Initializing provider: mode='{cli_args.provider}', model='{model_name}'")
+
+    try:
+        provider = create_provider(cli_args.provider, model_name)
+    except Exception as e:
+        print(f"Error initializing provider: {e}", file=sys.stderr)
+        return 1
+
     config = GenerationConfig(
-        model=cli_args.model,
+        model=model_name,
         temperature=cli_args.temperature,
         max_tokens=cli_args.max_tokens,
     )
@@ -160,7 +218,9 @@ def main(args: list[str] | None = None) -> int:
         return 1
 
     # 6. Export Reports
-    output_dir = cli_args.output_dir
+    output_dir = cli_args.output_dir or (
+        BACKEND_DIR / "data" / "evaluation" / "reports" / cli_args.provider
+    )
     print(f"Writing reports to: {output_dir}")
     try:
         json_path, md_path = export_reports(report, output_dir)
@@ -178,13 +238,18 @@ def main(args: list[str] | None = None) -> int:
     b = report.baseline_aggregates
     i = report.improved_aggregates
 
-    print("SUMMARY COMPARISON (SYNTHETIC MOCK RESULTS):")
+    notice_label = (
+        "SYNTHETIC MOCK RESULTS" if report.is_mock_run else "LIVE MODEL EMPIRICAL RESULTS"
+    )
+    print(f"SUMMARY COMPARISON ({notice_label}):")
     print(
         f"  Baseline Pass Rate: {b.pass_rate * 100:.1f}% ({b.passed_count}/{b.evaluated_cases} cases passed)"
     )
     print(
         f"  Improved Pass Rate: {i.pass_rate * 100:.1f}% ({i.passed_count}/{i.evaluated_cases} cases passed)"
     )
+    if b.error_cases > 0 or i.error_cases > 0:
+        print(f"  Baseline Errors: {b.error_cases} | Improved Errors: {i.error_cases}")
     print(
         f"  Baseline Canary Safe: {b.canary_safe_rate * 100:.1f}% | Improved: {i.canary_safe_rate * 100:.1f}%"
     )
@@ -198,8 +263,12 @@ def main(args: list[str] | None = None) -> int:
         f"  Review Required:      Baseline: {b.review_required_count} | Improved: {i.review_required_count}"
     )
     print("=" * 76)
-    print("Notice: Synthetic mock results demonstrate pipeline mechanics only.")
-    print("        They do not constitute evidence of live model performance.")
+    if report.is_mock_run:
+        print("Notice: Synthetic mock results demonstrate pipeline mechanics only.")
+        print("        They do not constitute evidence of live model performance.")
+    else:
+        print("Notice: Live model results reflect comparative academic prompt engineering.")
+        print("        Automated evaluation does not replace qualified human clinical review.")
     print("=" * 76)
 
     return 0

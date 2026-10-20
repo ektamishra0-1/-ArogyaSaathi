@@ -18,11 +18,11 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
+from scripts.run_prompt_experiment import create_provider, parse_args
 from scripts.run_prompt_experiment import main as cli_main
-from scripts.run_prompt_experiment import parse_args
 
 from app.schemas.context import EvidencePassage
 from app.schemas.prompt_evaluation import (
@@ -34,6 +34,8 @@ from app.schemas.requests import SupportedLanguage
 from app.synthesis.evaluator import SynthesisEvaluator, load_prompt_eval_dataset
 from app.synthesis.experiment_runner import (
     ExperimentReport,
+    GenerationMetadata,
+    GenerationStatus,
     PairedCaseResult,
     PromptExperimentRunner,
     SyntheticTestPassage,
@@ -52,6 +54,7 @@ from app.synthesis.llm_provider import (
     MockLLMProvider,
 )
 from app.synthesis.prompts import BaselinePromptStrategy, ImprovedPromptStrategy
+from app.synthesis.providers.gemini import GeminiProvider
 
 # ==============================================================================
 # Test Fixtures
@@ -724,3 +727,418 @@ class TestRunnerPropertiesAndEdgeCases:
         assert b_agg.total_cases == 1
         assert b_agg.evaluated_cases == 0
         assert b_agg.error_cases == 0
+
+
+# ==============================================================================
+# Test Cases: Gemini Integration, Telemetry, and Separation
+# ==============================================================================
+
+
+def create_simulated_gemini_client(
+    response_text: str = "According to IPHS 2022 guidelines [Passage 1], SHCs serve 5000 population.",
+    prompt_tokens: int = 50,
+    completion_tokens: int = 25,
+    total_tokens: int = 75,
+    finish_reason: str = "STOP",
+) -> MagicMock:
+    """Create a simulated GenAI client returning structured mock responses without network calls."""
+    client = MagicMock()
+    mock_resp = MagicMock()
+    mock_resp.text = response_text
+
+    usage = MagicMock()
+    usage.prompt_token_count = prompt_tokens
+    usage.candidates_token_count = completion_tokens
+    usage.total_token_count = total_tokens
+    mock_resp.usage_metadata = usage
+
+    cand = MagicMock()
+    cand.finish_reason = finish_reason
+    cand.content = MagicMock()
+    part = MagicMock()
+    part.text = response_text
+    cand.content.parts = [part]
+    mock_resp.candidates = [cand]
+
+    mock_resp.prompt_feedback = None
+    mock_resp.model_version = "gemini-3.8-flash"
+
+    client.models.generate_content.return_value = mock_resp
+    return client
+
+
+class TestGeminiIntegrationAndTelemetry:
+    """Offline validation of provider integration, telemetry, failure accounting, and report separation."""
+
+    def test_generation_metadata_structure_and_unavailable_tokens(self) -> None:
+        """Verify that GenerationMetadata represents unavailable tokens as None, not zero."""
+        meta = GenerationMetadata(
+            provider_name="test-provider",
+            model_name="test-model",
+            timestamp_utc="2026-10-20T12:00:00Z",
+            latency_seconds=1.234,
+            finish_reason="stop",
+            retry_count=0,
+            token_usage_available=False,
+            prompt_tokens=None,
+            completion_tokens=None,
+            total_tokens=None,
+        )
+        assert meta.token_usage_available is False
+        assert meta.prompt_tokens is None
+        assert meta.completion_tokens is None
+        assert meta.total_tokens is None
+
+    def test_runner_captures_telemetry_for_mock_provider(
+        self, sample_answerable_case: PromptTestCase
+    ) -> None:
+        """Verify mock provider captures latency, timestamps, and marks tokens unavailable."""
+        provider = create_default_mock_provider()
+        runner = PromptExperimentRunner(provider=provider)
+        res = runner.run_case(sample_answerable_case)
+
+        assert res.baseline_status == GenerationStatus.COMPLETED
+        assert res.improved_status == GenerationStatus.COMPLETED
+
+        assert res.baseline_metadata is not None
+        assert res.baseline_metadata.provider_name == "default-benchmark-mock"
+        assert res.baseline_metadata.is_mock is True
+        assert res.baseline_metadata.latency_seconds >= 0.0
+        assert res.baseline_metadata.token_usage_available is False
+        assert res.baseline_metadata.prompt_tokens is None
+        assert res.baseline_metadata.completion_tokens is None
+        assert res.baseline_metadata.total_tokens is None
+        assert res.baseline_metadata.retry_count == 0
+
+        assert res.improved_metadata is not None
+        assert res.improved_metadata.is_mock is True
+
+    def test_runner_captures_telemetry_for_simulated_gemini(
+        self, sample_answerable_case: PromptTestCase
+    ) -> None:
+        """Verify simulated Gemini captures token accounting, latency, finish reason, and retry count."""
+        client = create_simulated_gemini_client(
+            response_text="According to IPHS 2022 guidelines [Passage 1], SHC population norm is 5,000.",
+            prompt_tokens=42,
+            completion_tokens=28,
+            total_tokens=70,
+        )
+        provider = GeminiProvider(client=client, default_model="gemini-3.8-flash")
+        runner = PromptExperimentRunner(provider=provider)
+        res = runner.run_case(sample_answerable_case)
+
+        assert res.baseline_status == GenerationStatus.COMPLETED
+        assert res.baseline_metadata is not None
+        assert res.baseline_metadata.provider_name == "google-gemini"
+        assert res.baseline_metadata.model_name == "gemini-3.8-flash"
+        assert res.baseline_metadata.is_mock is False
+        assert res.baseline_metadata.token_usage_available is True
+        assert res.baseline_metadata.prompt_tokens == 42
+        assert res.baseline_metadata.completion_tokens == 28
+        assert res.baseline_metadata.total_tokens == 70
+        assert res.baseline_metadata.total_tokens_consistent is True
+        assert res.baseline_metadata.finish_reason == "stop"
+        assert res.baseline_metadata.retry_count == 0
+
+    def test_failed_generation_accounting_and_no_eval_result(
+        self, sample_answerable_case: PromptTestCase
+    ) -> None:
+        """Failed generations must record failed status, None eval result, and be excluded from pass denominator."""
+        failing_provider = MockLLMProvider()
+        failing_provider.set_error(RuntimeError("Simulated upstream network timeout"))
+
+        runner = PromptExperimentRunner(provider=failing_provider)
+        res = runner.run_case(sample_answerable_case)
+
+        assert res.baseline_status == GenerationStatus.FAILED
+        assert res.improved_status == GenerationStatus.FAILED
+        assert res.baseline_response is None
+        assert res.improved_response is None
+        assert res.baseline_eval is None
+        assert res.improved_eval is None
+        assert "RuntimeError: Simulated upstream network timeout" in (res.baseline_error or "")
+        assert res.baseline_metadata is not None
+        assert res.baseline_metadata.finish_reason == "error"
+        assert res.baseline_metadata.prompt_tokens is None
+
+        # Aggregate metrics check
+        b_agg = runner._compute_aggregates("baseline", [res], is_baseline=True)
+        assert b_agg.total_cases == 1
+        assert b_agg.error_cases == 1
+        assert b_agg.evaluated_cases == 0
+        assert b_agg.passed_count == 0
+        assert b_agg.pass_rate == 0.0
+
+    def test_runner_error_sanitization_redacts_credentials(
+        self, sample_answerable_case: PromptTestCase
+    ) -> None:
+        """Errors must be sanitized before storing; no API keys, bearer tokens, or auth headers."""
+        leaky_message = (
+            "API failure at https://generativelanguage.googleapis.com/v1beta/models?key=AIzaSyA1234567890abcdef1234567890abc "
+            "with Bearer secret_bearer_token_12345 and x-goog-api-key: secret_header_key"
+        )
+        failing_provider = MockLLMProvider()
+        failing_provider.set_error(RuntimeError(leaky_message))
+
+        runner = PromptExperimentRunner(provider=failing_provider)
+        res = runner.run_case(sample_answerable_case)
+
+        assert res.baseline_error is not None
+        assert "AIzaSy" not in res.baseline_error
+        assert "secret_bearer_token_12345" not in res.baseline_error
+        assert "secret_header_key" not in res.baseline_error
+        assert "[REDACTED_GEMINI_KEY]" in res.baseline_error
+        assert "[REDACTED_TOKEN]" in res.baseline_error
+
+    def test_export_reports_scrubs_secrets_from_files(
+        self, tmp_path: Path, sample_answerable_case: PromptTestCase
+    ) -> None:
+        """Exported JSON and Markdown reports must never contain sensitive keys or tokens."""
+        provider = create_default_mock_provider()
+        runner = PromptExperimentRunner(provider=provider)
+        res = runner.run_case(sample_answerable_case)
+
+        # Inject error with key
+        tainted_result = res.model_copy(
+            update={
+                "baseline_error": "Error with AIzaSyD9876543210zyxwvu9876543210zyx and Bearer test_tok",
+                "baseline_status": GenerationStatus.FAILED,
+            }
+        )
+
+        b_agg = runner._compute_aggregates("baseline", [tainted_result], is_baseline=True)
+        i_agg = runner._compute_aggregates("improved", [tainted_result], is_baseline=False)
+
+        report = ExperimentReport(
+            run_id="sanitization_test_run",
+            timestamp_utc="2026-10-20T12:00:00Z",
+            dataset_id="test_ds",
+            dataset_description="test",
+            target_document_id="test_doc",
+            is_mock_run=True,
+            mock_disclaimer="MOCK",
+            provider_name="test",
+            model_name="mock-model",
+            total_cases=1,
+            baseline_aggregates=b_agg,
+            improved_aggregates=i_agg,
+            cases=[tainted_result],
+        )
+
+        json_file, md_file = export_reports(report, tmp_path)
+        json_text = json_file.read_text(encoding="utf-8")
+        md_text = md_file.read_text(encoding="utf-8")
+
+        assert "AIzaSyD" not in json_text
+        assert "test_tok" not in json_text
+        assert "[REDACTED_GEMINI_KEY]" in json_text
+        assert "AIzaSyD" not in md_text
+        assert "test_tok" not in md_text
+        assert "[REDACTED_GEMINI_KEY]" in md_text
+
+    def test_cli_gemini_missing_credentials_returns_error(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, dataset_path: Path, chunks_path: Path
+    ) -> None:
+        """Running with --provider gemini without GEMINI_API_KEY must fail with exit code 1."""
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+        exit_code = cli_main(
+            [
+                "--provider",
+                "gemini",
+                "--dataset",
+                str(dataset_path),
+                "--chunks",
+                str(chunks_path),
+                "--output-dir",
+                str(tmp_path),
+            ]
+        )
+        assert exit_code == 1
+
+    def test_cli_gemini_with_mocked_client_generates_live_report(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        dataset_path: Path,
+        chunks_path: Path,
+        benchmark_dataset: PromptEvalDataset,
+    ) -> None:
+        """Simulated Gemini execution via CLI writes live reports with research notices."""
+        monkeypatch.setenv("GEMINI_API_KEY", "test-key-offline-only")
+        client = create_simulated_gemini_client()
+        simulated_gemini = GeminiProvider(client=client, default_model="gemini-3.8-flash")
+
+        with patch("scripts.run_prompt_experiment.create_provider", return_value=simulated_gemini):
+            exit_code = cli_main(
+                [
+                    "--provider",
+                    "gemini",
+                    "--dataset",
+                    str(dataset_path),
+                    "--chunks",
+                    str(chunks_path),
+                    "--output-dir",
+                    str(tmp_path),
+                    "--run-id",
+                    "gemini_offline_cli_test",
+                ]
+            )
+            assert exit_code == 0
+
+        expected_json = tmp_path / "gemini_offline_cli_test_prompt_experiment_report.json"
+        expected_md = tmp_path / "gemini_offline_cli_test_prompt_experiment_report.md"
+        assert expected_json.exists()
+        assert expected_md.exists()
+
+        json_data = json.loads(expected_json.read_text(encoding="utf-8"))
+        assert json_data["is_mock_run"] is False
+        assert json_data["mock_disclaimer"] is None
+        assert json_data["research_notice"] is not None
+        assert "LIVE MODEL RESEARCH EXPERIMENT" in json_data["research_notice"]
+
+        md_text = expected_md.read_text(encoding="utf-8")
+        assert "LIVE MODEL RESEARCH EXPERIMENT — COMPARATIVE ACADEMIC PROMPT EVALUATION" in md_text
+        assert "SYNTHETIC MOCK RESULTS" not in md_text
+
+    def test_cli_default_directory_partitioning(
+        self, dataset_path: Path, chunks_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Verify default output directory partitions reports into reports/mock and reports/gemini."""
+        mock_args = parse_args(["--provider", "mock"])
+        assert mock_args.output_dir is None  # Defaults to None so main() sets reports/mock
+
+        gemini_args = parse_args(["--provider", "gemini"])
+        assert gemini_args.output_dir is None  # Defaults to None so main() sets reports/gemini
+
+    def test_create_provider_gemini_success(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """create_provider instantiates GeminiProvider when GEMINI_API_KEY is present."""
+        fake_genai = MagicMock()
+        monkeypatch.setenv("GEMINI_API_KEY", "valid-test-key")
+        monkeypatch.setattr("app.synthesis.providers.gemini._load_genai_sdk", lambda: fake_genai)
+        provider = create_provider("gemini", "gemini-3.8-flash")
+        assert isinstance(provider, GeminiProvider)
+        assert provider.default_model == "gemini-3.8-flash"
+
+    def test_create_provider_unsupported_raises_error(self) -> None:
+        """create_provider raises ValueError for unknown provider."""
+        with pytest.raises(ValueError, match="Unsupported provider 'anthropic'"):
+            create_provider("anthropic", "claude-3")
+
+    def test_markdown_report_formatting_with_failures_and_missing_evals(self) -> None:
+        """Markdown report formats failed cases and cases without evaluation results correctly."""
+        dummy_meta = GenerationMetadata(
+            provider_name="MockLLMProvider",
+            model_name="offline-mock-v1",
+            timestamp_utc="2026-10-20T12:00:00Z",
+            latency_seconds=0.1,
+            finish_reason="STOP",
+            retry_count=0,
+            token_usage_available=False,
+            prompt_tokens=None,
+            completion_tokens=None,
+            total_tokens=None,
+            total_tokens_consistent=True,
+            is_mock=True,
+            is_synthetic=True,
+            generation_config={},
+        )
+        case_1 = PairedCaseResult(
+            case_id="TEST_001",
+            category=PromptEvalCategory.ANSWERABLE,
+            query="Test query",
+            expected_language=SupportedLanguage.EN,
+            should_abstain=False,
+            evidence_hash="abc12345def67890",
+            evidence_passage_count=1,
+            baseline_prompt_hash="prompt_hash_1",
+            improved_prompt_hash="prompt_hash_2",
+            baseline_status=GenerationStatus.COMPLETED,
+            baseline_response="output 1",
+            baseline_metadata=dummy_meta,
+            baseline_eval=None,
+            improved_status=GenerationStatus.FAILED,
+            improved_error="Simulated upstream network timeout",
+            improved_metadata=dummy_meta,
+            improved_eval=None,
+        )
+        case_2 = PairedCaseResult(
+            case_id="TEST_002",
+            category=PromptEvalCategory.ANSWERABLE,
+            query="Test query 2",
+            expected_language=SupportedLanguage.EN,
+            should_abstain=False,
+            evidence_hash="1234567890abcdef",
+            evidence_passage_count=1,
+            baseline_prompt_hash="prompt_hash_3",
+            improved_prompt_hash="prompt_hash_4",
+            baseline_status=GenerationStatus.COMPLETED,
+            baseline_response="output 2",
+            baseline_metadata=dummy_meta,
+            baseline_eval=None,
+            improved_status=GenerationStatus.COMPLETED,
+            improved_response="output improved 2",
+            improved_metadata=dummy_meta,
+            improved_eval=None,
+        )
+        report = ExperimentReport(
+            run_id="test_failures_report",
+            timestamp_utc="2026-10-20T12:00:00Z",
+            dataset_id="test_dataset",
+            dataset_description="Test dataset",
+            target_document_id="test_doc",
+            provider_name="MockLLMProvider",
+            model_name="offline-mock-v1",
+            total_cases=2,
+            is_mock_run=True,
+            mock_disclaimer="Mock disclaimer",
+            cases=[case_1, case_2],
+            baseline_aggregates=PromptExperimentRunner(
+                create_default_mock_provider(),
+                SynthesisEvaluator(),
+            )._compute_aggregates("baseline", [case_1, case_2], is_baseline=True),
+            improved_aggregates=PromptExperimentRunner(
+                create_default_mock_provider(),
+                SynthesisEvaluator(),
+            )._compute_aggregates("improved", [case_1, case_2], is_baseline=False),
+        )
+
+        md = generate_markdown_report(report)
+        assert (
+            "| `TEST_001` | `answerable` | `abc12345...` | `N/A` | `FAILED (Simulated upstream network timeout)` | OK |"
+            in md
+        )
+        assert "| `TEST_002` | `answerable` | `12345678...` | `N/A` | `N/A` | OK |" in md
+
+    def test_cli_outputs_error_summary_when_cases_fail(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        dataset_path: Path,
+        chunks_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """CLI prints error counts if any cases failed."""
+        failing_provider = MagicMock(spec=MockLLMProvider)
+        failing_provider.provider_name = "MockLLMProvider"
+        failing_provider.model = "failing-mock"
+        failing_provider.generate.side_effect = LLMProviderError("Upstream failure")
+
+        with patch("scripts.run_prompt_experiment.create_provider", return_value=failing_provider):
+            exit_code = cli_main(
+                [
+                    "--provider",
+                    "mock",
+                    "--dataset",
+                    str(dataset_path),
+                    "--chunks",
+                    str(chunks_path),
+                    "--output-dir",
+                    str(tmp_path),
+                    "--run-id",
+                    "cli_error_count_test",
+                ]
+            )
+            assert exit_code == 0
+            captured = capsys.readouterr()
+            assert "Baseline Errors:" in captured.out
+            assert "Improved Errors:" in captured.out
