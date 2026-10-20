@@ -64,6 +64,16 @@ from app.synthesis.prompts import (
     ImprovedPromptStrategy,
     PromptStrategy,
 )
+from app.synthesis.providers import (
+    GeminiAPIError,
+    GeminiDependencyError,
+    GeminiMissingCredentialsError,
+    GeminiProvider,
+    GeminiProviderError,
+    GeminiRateLimitError,
+    GeminiSafetyBlockedError,
+    GeminiTimeoutError,
+)
 
 __all__ = [
     "ABSTENTION_LIMITATION",
@@ -81,6 +91,14 @@ __all__ = [
     "BaselinePromptStrategy",
     "ExperimentReport",
     "FormattedPrompt",
+    "GeminiAPIError",
+    "GeminiDependencyError",
+    "GeminiMissingCredentialsError",
+    "GeminiProvider",
+    "GeminiProviderError",
+    "GeminiRateLimitError",
+    "GeminiSafetyBlockedError",
+    "GeminiTimeoutError",
     "GenerationConfig",
     "GroundedContext",
     "GroundedContextBuilder",
