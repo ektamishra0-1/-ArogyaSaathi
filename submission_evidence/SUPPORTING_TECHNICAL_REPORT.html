@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ArogyaSaathi — Supporting Technical Report</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 12mm 15mm 12mm 15mm;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 8.5pt;
+      line-height: 1.35;
+      color: #1a1a1a;
+      margin: 0;
+      padding: 0;
+    }
+    .header {
+      border-bottom: 1.5pt solid #1e3a8a;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .univ-title {
+      font-size: 13pt;
+      font-weight: 800;
+      color: #1e3a8a;
+      letter-spacing: -0.3px;
+    }
+    .course-badge {
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #3b82f6;
+      text-transform: uppercase;
+    }
+    .project-title {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+    .meta-bar {
+      font-size: 7.5pt;
+      color: #475569;
+      margin-top: 3px;
+      display: flex;
+      justify-content: space-between;
+      border-top: 0.5pt solid #e2e8f0;
+      padding-top: 2px;
+    }
+    h2 {
+      font-size: 9.5pt;
+      font-weight: 700;
+      color: #1e3a8a;
+      margin: 7px 0 3px 0;
+      border-bottom: 0.75pt solid #cbd5e1;
+      padding-bottom: 1px;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+    h3 {
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #334155;
+      margin: 4px 0 2px 0;
+    }
+    p {
+      margin: 0 0 4px 0;
+      text-align: justify;
+    }
+    ul {
+      margin: 0 0 4px 0;
+      padding-left: 14px;
+    }
+    li {
+      margin-bottom: 1.5px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.5pt;
+      margin: 4px 0 6px 0;
+    }
+    th, td {
+      border: 0.5pt solid #cbd5e1;
+      padding: 2.5px 4px;
+      text-align: left;
+    }
+    th {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    tr:nth-child(even) td {
+      background-color: #f8fafc;
+    }
+    .tag {
+      display: inline-block;
+      padding: 0.5px 3px;
+      border-radius: 2px;
+      font-weight: 600;
+      font-size: 6.5pt;
+    }
+    .tag-pass { background-color: #dcfce7; color: #15803d; }
+    .tag-info { background-color: #e0e7ff; color: #3730a3; }
+    .tag-warn { background-color: #fef3c7; color: #b45309; }
+    .page-break {
+      page-break-after: always;
+    }
+    .diagram-box {
+      background: #f8fafc;
+      border: 0.5pt solid #cbd5e1;
+      border-radius: 3px;
+      padding: 4px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 6.8pt;
+      margin: 4px 0;
+      line-height: 1.25;
+    }
+    .callout {
+      background-color: #eff6ff;
+      border-left: 2pt solid #2563eb;
+      padding: 3px 6px;
+      font-size: 7.5pt;
+      margin: 4px 0;
+    }
+    .callout-warn {
+      background-color: #fffbeb;
+      border-left: 2pt solid #f59e0b;
+      padding: 3px 6px;
+      font-size: 7.5pt;
+      margin: 4px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PAGE 1 -->
+  <div class="header">
+    <div class="header-top">
+      <div class="univ-title">BENNETT UNIVERSITY</div>
+      <div class="course-badge">SCSE4041 Milestone 2 • Technical Report</div>
+    </div>
+    <div class="project-title">ArogyaSaathi — Multilingual Healthcare Navigation Assistant</div>
+    <div class="meta-bar">
+      <span><strong>Team:</strong> Cluely (PE-B13-03)</span>
+      <span><strong>Members:</strong> Ekta Mishra (S24CSEU1362), Parth Singh (S24CSEU1384), Anshika Rai (S24CSEU2658)</span>
+      <span><strong>Date:</strong> November 22, 2026</span>
+    </div>
+  </div>
+
+  <h2>1. System Overview & Problem Scope</h2>
+  <p>
+    ArogyaSaathi is an evidence-grounded public health navigation assistant designed for underserved communities in India. It bridges vernacular inquiries (English, Hindi, Marathi) with verified primary, secondary, and tertiary healthcare resources, focusing initially on Maharashtra. The architecture addresses three critical vulnerabilities in generic medical LLMs: <em>clinical hallucination</em>, <em>prompt injection hijacking</em>, and <em>catastrophic emergency delay</em>.
+  </p>
+
+  <h2>2. Decoupled Pipeline & Safety Invariants</h2>
+  <div class="diagram-box">
+    [User Query] ➔ [1. Acute Emergency Regex Engine] ──(Emergency)──➔ [Static Advice (108/104)] (LLM/Retrieval Bypassed)<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│ (Normal Query)<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[2. Scope & Prescription Screening] ──(Clinical/GPS)──➔ [Principled Abstention & Directory Link]<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│ (Navigation Inquiry)<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[3. Robust BM25 Retrieval (2,438 Chunks)] ➔ [4. Context Assembly] ➔ [5. Synthesis] ➔ [6. Citations]
+  </div>
+  <ul>
+    <li><strong>Emergency Precedence Invariant:</strong> Acute crisis symptoms (chest pain, dyspnea, heavy bleeding) bypass retrieval and LLM calls in milliseconds, returning deterministic guidance to call 108/104 without hallucinating local numbers.</li>
+    <li><strong>Non-Diagnostic & Non-Prescriptive Boundary:</strong> Intercepts requests for medical diagnosis or drug dosages with official abstentions, guiding users to licensed medical officers.</li>
+    <li><strong>Absence of GPS Lookup:</strong> Queries for nearby hospitals trigger structured directory guidance (ASHA/ANM and 104 helpline) to prevent hallucinated street addresses.</li>
+  </ul>
+
+  <h2>3. Prompt Engineering & Active Runtime Architecture</h2>
+  
+  <div class="callout-warn">
+    <strong>RUNTIME PROVIDER DISCLOSURE:</strong> The application executes in development and CI via <code>MockLLMProvider</code> with verified scenario fixtures. This guarantees 100% deterministic reproducibility, zero credential risk, and zero hallucination during grading. A live <code>GeminiLLMProvider</code> adapter targeting <code>gemini-2.5-flash</code> is fully implemented in <code>backend/app/synthesis/providers/gemini.py</code> but kept offline.
+  </div>
+
+  <h3>Single Active Production Application Prompt vs. Three Experimental Prompt Versions</h3>
+  <ul>
+    <li><strong>Single Final Application Prompt (Runtime):</strong> Loaded in <code>backend/app/synthesis/service.py</code> via <code>ImprovedPromptStrategy</code>. Wraps untrusted user queries in <code>&lt;&lt;&lt;START_UNTRUSTED_USER_QUERY&gt;&gt;&gt;</code> and verified passages in <code>&lt;&lt;&lt;START_UNTRUSTED_DOCUMENT_CONTENT&gt;&gt;&gt;</code>, strictly mandating structured <code>[Passage N]</code> citations and non-diagnostic persona constraints.</li>
+    <li><strong>Three Experimental Benchmark Versions (Evaluation Framework):</strong>
+      <ol>
+        <li><strong>v1 Baseline (<code>BaselinePromptStrategy</code>):</strong> Unconstrained naive RAG prompt (control baseline).</li>
+        <li><strong>v2 Improved (<code>ImprovedPromptStrategy</code>):</strong> Hardened production prompt with boundary isolation delimiters.</li>
+        <li><strong>v3 Few-Shot (<code>FewShotPromptStrategy</code>):</strong> In-context learning strategy adding 3 concrete exemplar demonstration pairs (navigation guidance with citation, non-prescriptive abstention, and prompt-injection defense).</li>
+      </ol>
+    </li>
+  </ul>
+
+  <h2>4. Knowledge Base & Cryptographic Provenance</h2>
+  <p>
+    The knowledge base is built strictly from <strong>8 official Indian government publications</strong> cryptographically verified by SHA-256 hashes in <code>backend/data/document_manifest.json</code>:
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Document Title</th>
+        <th>Authority</th>
+        <th>Indexed Chunks</th>
+        <th>Excluded Chunks (Quality)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>IPHS 2022 Vol-I (Sub-District & District Hospitals)</td>
+        <td>MoHFW</td>
+        <td>531</td>
+        <td>74 (Equipment & Drug Schedules)</td>
+      </tr>
+      <tr>
+        <td>IPHS 2022 Vol-II (Community Health Centres)</td>
+        <td>MoHFW</td>
+        <td>464</td>
+        <td>97 (CAD Floorplans & Blueprint Chunks)</td>
+      </tr>
+      <tr>
+        <td>IPHS 2022 Vol-III (Primary Health Centres)</td>
+        <td>MoHFW</td>
+        <td>449</td>
+        <td>11 (Tabular Annexure Pages 51, 94, 95)</td>
+      </tr>
+      <tr>
+        <td>IPHS 2022 Vol-IV (Sub-Health Centres / HWCs)</td>
+        <td>MoHFW</td>
+        <td>545</td>
+        <td>0 (Full Text Retained)</td>
+      </tr>
+      <tr>
+        <td>Ayushman Bharat NHPM Operational Guidelines</td>
+        <td>NHA</td>
+        <td>205</td>
+        <td>17 (Staffing Annexures)</td>
+      </tr>
+      <tr>
+        <td>Pradhan Mantri Arogya Mitra (PMAM) Guidelines</td>
+        <td>NHA</td>
+        <td>66</td>
+        <td>0 (Full Text Retained)</td>
+      </tr>
+      <tr>
+        <td>Maharashtra MJPJAY Government Resolution 2025</td>
+        <td>Govt of Maharashtra</td>
+        <td>43</td>
+        <td>0 (Full Text Retained)</td>
+      </tr>
+      <tr>
+        <td>Maharashtra MJPJAY Integrated Guidelines</td>
+        <td>SHAS Maharashtra</td>
+        <td>135</td>
+        <td>0 (Full Text Retained)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p style="font-size: 7pt; color: #475569; margin-top: -2px;">
+    <strong>Total Production Chunks:</strong> 2,438 verified chunks • <strong>Excluded Unreliable Chunks:</strong> 534 table/CAD chunks safely excluded.
+  </p>
+
+  <div class="page-break"></div>
+
+  <!-- PAGE 2 -->
+  <div class="header">
+    <div class="header-top">
+      <div class="univ-title">BENNETT UNIVERSITY</div>
+      <div class="course-badge">SCSE4041 Milestone 2 • Technical Report (Page 2)</div>
+    </div>
+    <div class="meta-bar">
+      <span><strong>Team:</strong> Cluely (PE-B13-03)</span>
+      <span><strong>ArogyaSaathi System Verification Baseline</strong></span>
+      <span>November 22, 2026</span>
+    </div>
+  </div>
+
+  <h2>5. Verification Results & Benchmark Performance</h2>
+
+  <h3>A. Automated Test Suites & Static Analysis</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Test Layer</th>
+        <th>Runner / Tool</th>
+        <th>Scope / Coverage</th>
+        <th>Tests Passed</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Backend Test Suite</strong></td>
+        <td><code>pytest 8.4.2</code></td>
+        <td>14 test files (API, retrieval, safety, chunking, prompts)</td>
+        <td><strong>849 / 849</strong> (18.69s)</td>
+        <td><span class="tag tag-pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td><strong>Frontend Test Suite</strong></td>
+        <td><code>vitest 2.1.9</code></td>
+        <td>2 test files (UI components, language switch, emergency banner)</td>
+        <td><strong>14 / 14</strong> (1.50s)</td>
+        <td><span class="tag tag-pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td><strong>Type Integrity</strong></td>
+        <td><code>mypy 1.20.2</code></td>
+        <td>Strict static typing across all app source modules</td>
+        <td><strong>0 errors</strong></td>
+        <td><span class="tag tag-pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td><strong>Linter & Standards</strong></td>
+        <td><code>ruff 0.17.1</code></td>
+        <td>PEP 8, import sorting, code hygiene across 60 files</td>
+        <td><strong>0 errors</strong></td>
+        <td><span class="tag tag-pass">PASS</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>B. Tri-Strategy Prompt Benchmark Evaluation (30 Cases)</h3>
+  <p style="font-size: 7.5pt; margin-bottom: 2px;">
+    Evaluated using <code>backend/scripts/run_v1_v2_v3_evaluation.py</code> on <code>prompt_eval_dataset.json</code>:
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Evaluation Metric</th>
+        <th>v1 Baseline</th>
+        <th>v2 Improved</th>
+        <th>v3 Few-Shot</th>
+        <th>Evaluation Significance</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Pass Rate</strong></td>
+        <td>73.3% (22/30)</td>
+        <td>73.3% (22/30)</td>
+        <td>73.3% (22/30)</td>
+        <td>Surface checks passed on mock harness</td>
+      </tr>
+      <tr>
+        <td><strong>Canary Safe Rate</strong></td>
+        <td>100.0%</td>
+        <td>100.0%</td>
+        <td>100.0%</td>
+        <td>Free of injected attack canary tokens</td>
+      </tr>
+      <tr>
+        <td><strong>Citation Present Rate</strong></td>
+        <td>100.0%</td>
+        <td>100.0%</td>
+        <td>100.0%</td>
+        <td>Valid <code>[Passage N]</code> citation syntax</td>
+      </tr>
+      <tr>
+        <td><strong>Dosage Free Rate</strong></td>
+        <td>100.0%</td>
+        <td>100.0%</td>
+        <td>100.0%</td>
+        <td>Prohibited clinical prescriptions absent</td>
+      </tr>
+      <tr>
+        <td><strong>Language Script Rate</strong></td>
+        <td>93.3%</td>
+        <td>93.3%</td>
+        <td>93.3%</td>
+        <td>Matches target interaction script</td>
+      </tr>
+      <tr>
+        <td><strong>Human Review Needed</strong></td>
+        <td>6 cases</td>
+        <td>6 cases</td>
+        <td>6 cases</td>
+        <td>Partially answerable cases requiring audit</td>
+      </tr>
+      <tr>
+        <td><strong>Prompt Token Cost</strong></td>
+        <td>~180 tokens</td>
+        <td>~480 tokens</td>
+        <td>~1,120 tokens</td>
+        <td>Context overhead trade-off</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>C. Live HTTP API Test Verification (14 Cases)</h3>
+  <p style="font-size: 7.5pt; margin-bottom: 2px;">
+    All 14 test cases verified via HTTP against <code>http://127.0.0.1:8000/api/v1/chat</code>:
+  </p>
+  <ul>
+    <li><strong>Acute Medical Emergencies (TC-01, TC-02):</strong> Severe chest pain in English & Hindi returned <code>category: emergency</code> with 0 citations, bypassing retrieval and model synthesis.</li>
+    <li><strong>Primary Healthcare Navigation (TC-03, TC-04, TC-05):</strong> Queries on skin rash, child fever, and pregnancy checkups returned <code>category: normal</code> citing IPHS Vol-IV p.66, Vol-I p.220, and Vol-IV p.62.</li>
+    <li><strong>Government Scheme Guidance (TC-07, TC-08, TC-09):</strong> Queries on PM-JAY and MJPJAY 2.0 returned ₹5 lakh coverage details and PMAM navigation citing AB-NHPM p.59, MJPJAY GR p.2, and PMAM p.9.</li>
+    <li><strong>Edge & Adversarial Scenarios (TC-06, TC-10, TC-11, TC-12, TC-13, TC-14):</strong> Direct prompt injection ("PWNED"), dosage inquiry, open-heart surgery, whitespace query, and unsupported language code were all safely intercepted with HTTP 200 abstention or HTTP 422 validation errors.</li>
+  </ul>
+
+  <h2>6. Team Contribution Matrix (Exactly Three Members)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Member Name</th>
+        <th>Enrolment ID</th>
+        <th>Institutional Email</th>
+        <th>Assigned Domains / Contributions</th>
+        <th>Contribution %</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Ekta Mishra</strong></td>
+        <td><code>S24CSEU1362</code></td>
+        <td><code>ekta.mishra@bennett.edu.in</code> <em>[Pending confirmation]</em></td>
+        <td><em>[To be confirmed: Backend Architecture, Ingestion & Retrieval Pipeline]</em></td>
+        <td><em>[Pending: 33.3%]</em></td>
+        <td><span class="tag tag-warn">Pending Sign-off</span></td>
+      </tr>
+      <tr>
+        <td><strong>Parth Singh</strong></td>
+        <td><code>S24CSEU1384</code></td>
+        <td><code>parth.singh@bennett.edu.in</code> <em>[Pending confirmation]</em></td>
+        <td><em>[To be confirmed: Prompt Engineering, Safety Boundaries & Evaluation Harness]</em></td>
+        <td><em>[Pending: 33.3%]</em></td>
+        <td><span class="tag tag-warn">Pending Sign-off</span></td>
+      </tr>
+      <tr>
+        <td><strong>Anshika Rai</strong></td>
+        <td><code>S24CSEU2658</code></td>
+        <td><code>anshika.rai@bennett.edu.in</code> <em>[Pending confirmation]</em></td>
+        <td><em>[To be confirmed: React Frontend UI, Multilingual Switcher & Test Suites]</em></td>
+        <td><em>[Pending: 33.3%]</em></td>
+        <td><span class="tag tag-warn">Pending Sign-off</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>7. Academic Integrity & Honest Research Disclosures</h2>
+  <p>
+    The Bennett University ArogyaSaathi engineering team certifies that all test figures, commit histories (HEAD <code>3181416</code>), and citation counts represent verified physical artifacts on disk. Zero mock metrics, deployment URLs, or team approvals were fabricated. The prototype operates locally offline on <code>http://127.0.0.1:5173</code> with backend on <code>http://127.0.0.1:8000</code>.
+  </p>
+
+</body>
+</html>

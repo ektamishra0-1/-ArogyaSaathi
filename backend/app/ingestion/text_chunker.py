@@ -36,6 +36,7 @@ Chunk Overlap & Boundary Mechanics:
 """
 
 import hashlib
+import re
 
 from app.schemas.documents import DocumentChunk, ExtractedPDFPage
 
@@ -47,21 +48,28 @@ class TextChunker:
         self,
         chunk_size: int = 500,
         chunk_overlap: int = 50,
+        preserve_table_context: bool = False,
     ) -> None:
         """Initialize the chunker with validated chunk size and overlap parameters.
 
         Args:
             chunk_size: Target maximum character count per chunk (> 0).
             chunk_overlap: Overlapping characters between consecutive chunks (>= 0 and < chunk_size).
+            preserve_table_context: Whether to preserve table header and column labels
+                on continuation chunks when a structured table spans multiple chunks on a page.
 
         Raises:
             ValueError: If chunk_size <= 0, chunk_overlap < 0, or chunk_overlap >= chunk_size.
-            TypeError: If chunk_size or chunk_overlap are not integers.
+            TypeError: If chunk_size or chunk_overlap are not integers, or preserve_table_context not bool.
         """
         if isinstance(chunk_size, bool) or not isinstance(chunk_size, int):
             raise TypeError(f"chunk_size must be an integer, got {type(chunk_size).__name__}")
         if isinstance(chunk_overlap, bool) or not isinstance(chunk_overlap, int):
             raise TypeError(f"chunk_overlap must be an integer, got {type(chunk_overlap).__name__}")
+        if not isinstance(preserve_table_context, bool):
+            raise TypeError(
+                f"preserve_table_context must be a bool, got {type(preserve_table_context).__name__}"
+            )
 
         if chunk_size <= 0:
             raise ValueError(f"chunk_size must be a positive integer (> 0), got {chunk_size}")
@@ -75,6 +83,46 @@ class TextChunker:
 
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
+        self.preserve_table_context = preserve_table_context
+
+    @staticmethod
+    def extract_table_header(text: str) -> str | None:
+        """Extract table header and column labels from structured page text.
+
+        Identifies table introduction lines (e.g., 'Table:', 'ANNEXURE') and column
+        specifications up to data row markers without fabricating content.
+
+        Args:
+            text: Raw extracted page text.
+
+        Returns:
+            Extracted table header string or None if no table header detected.
+        """
+        if not text or not text.strip():
+            return None
+        lines = [line.strip() for line in text.split("\n") if line.strip()]
+        header_lines: list[str] = []
+        in_table_header = False
+
+        for line in lines:
+            if not in_table_header:
+                if re.match(r"^(Table\s*[:\d]|ANNEXURE\s+\d+)", line, re.IGNORECASE):
+                    in_table_header = True
+                    header_lines.append(line)
+            else:
+                header_lines.append(line)
+                if (
+                    re.search(r"E\s+D\s+E\s+D", line)
+                    or re.search(r"Break\s+up\s+of\s+activities", line, re.IGNORECASE)
+                    or re.search(r"Essential\s+Desirable", line, re.IGNORECASE)
+                ):
+                    break
+                if len(header_lines) >= 6:
+                    break
+
+        if header_lines and len(header_lines) >= 2:
+            return "\n".join(header_lines)
+        return None
 
     @staticmethod
     def generate_chunk_id(
@@ -231,17 +279,29 @@ class TextChunker:
         text_spans = self.split_text(page.text)
         chunks: list[DocumentChunk] = []
 
+        table_header_prefix: str | None = None
+        if self.preserve_table_context and len(text_spans) > 1:
+            extracted_hdr = self.extract_table_header(page.text)
+            if extracted_hdr:
+                table_header_prefix = (
+                    f"Table Context (Primary Health Centre PHC/UPHC):\n{extracted_hdr}\n"
+                )
+
         for index, span in enumerate(text_spans):
+            chunk_text = span
+            if table_header_prefix is not None and index > 0:
+                chunk_text = f"{table_header_prefix}{span}"
+
             chunk_id = self.generate_chunk_id(
                 document_id=page.document_id,
                 page_number=page.page_number,
                 chunk_index=index,
-                text=span,
+                text=chunk_text,
             )
             chunk = DocumentChunk.from_page(
                 page=page,
                 chunk_id=chunk_id,
-                text=span,
+                text=chunk_text,
                 chunk_index=index,
             )
             chunks.append(chunk)

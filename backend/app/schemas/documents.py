@@ -26,6 +26,35 @@ class FacilityTier(StrEnum):
     DH = "DH"  # District Hospital
 
 
+class GeographicScope(StrEnum):
+    """Geographic applicability for health policies and guidelines."""
+
+    NATIONAL = "NATIONAL"
+    MAHARASHTRA = "MAHARASHTRA"
+
+
+class HealthcareDomain(StrEnum):
+    """Healthcare knowledge domain covered by the document."""
+
+    FACILITY_STANDARDS = "FACILITY_STANDARDS"
+    MATERNAL_AND_NEWBORN_HEALTH = "MATERNAL_AND_NEWBORN_HEALTH"
+    CHILD_HEALTH = "CHILD_HEALTH"
+    COMMUNICABLE_DISEASES = "COMMUNICABLE_DISEASES"
+    NON_COMMUNICABLE_DISEASES = "NON_COMMUNICABLE_DISEASES"
+    GOVERNMENT_SCHEMES = "GOVERNMENT_SCHEMES"
+    HEALTHCARE_ACCESS_AND_PATIENT_NAVIGATION = "HEALTHCARE_ACCESS_AND_PATIENT_NAVIGATION"
+    PUBLIC_HEALTH_GUIDANCE = "PUBLIC_HEALTH_GUIDANCE"
+
+
+class ReviewStatus(StrEnum):
+    """Editorial and extraction review status of the document."""
+
+    CANDIDATE = "CANDIDATE"
+    UNDER_REVIEW = "UNDER_REVIEW"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
 class DocumentMetadata(BaseModel):
     """Metadata record for a public health source document in the registry."""
 
@@ -93,6 +122,30 @@ class DocumentMetadata(BaseModel):
     synthetic_demo_label: str | None = Field(
         default=None,
         description="Mandatory label for synthetic data: 'SYNTHETIC DEMO DATA, NOT REAL POLICY'.",
+    )
+    geographic_scope: GeographicScope = Field(
+        default=GeographicScope.NATIONAL,
+        description="Geographic applicability of the guideline (NATIONAL or state-specific, e.g., MAHARASHTRA).",
+    )
+    healthcare_domain: HealthcareDomain = Field(
+        default=HealthcareDomain.FACILITY_STANDARDS,
+        description="Primary healthcare domain covered by the document.",
+    )
+    publication_date: str | None = Field(
+        default=None,
+        description="Official publication date string (e.g. '2022-05' or ISO date).",
+    )
+    document_version: str | None = Field(
+        default=None,
+        description="Official publication edition, revision, or version string.",
+    )
+    last_verified_date: str | None = Field(
+        default=None,
+        description="ISO date string when document provenance and source URL were last verified.",
+    )
+    review_status: ReviewStatus = Field(
+        default=ReviewStatus.APPROVED,
+        description="Review status of the document (CANDIDATE, UNDER_REVIEW, APPROVED, REJECTED).",
     )
     notes: str | None = Field(
         default=None,

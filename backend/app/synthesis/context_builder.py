@@ -160,9 +160,52 @@ _TREATMENT_OR_DOSAGE_PATTERNS: list[str] = [
 # Regex patterns for query negation or polarity inversion
 _NEGATION_PATTERNS: list[str] = [
     r"\b(?:not|no|never|without|neither|nor|doesn't|don't|won't|can't|cannot|shouldn't|refuse|refusal|deny|denial)\b",
-    r"(?:\bनहीं\b|\bमत\b|\bबिना\b|\bन\b)",
-    r"(?:\bनाही\b|\bनको\b|\bनये\b|\bशिवाय\b)",
+    r"(?<![\u0900-\u097F])(?:नहीं|मत|बिना|न)(?![\u0900-\u097F])",
+    r"(?<![\u0900-\u097F])(?:नाही|नको|नये|नयेत|शिवाय)(?![\u0900-\u097F])",
 ]
+
+# Regex patterns for affordability expressions exempt from query negation screening
+_AFFORDABILITY_EXEMPTION_PATTERNS: list[str] = [
+    r"\b(?:can(?:not|'t)|unable\s+to|do\s+not|don't)\s+(?:afford|pay(?:\s+for)?|bear(?:\s+the\s+cost|\s+expenses)?)\b",
+    r"\b(?:have\s+no|without\s+any)\s+(?:money|funds?|savings?|income)\b",
+    r"\b(?:no|not\s+enough)\s+money\b",
+]
+
+# Regex patterns for live facility location or geographic lookup requests
+_FACILITY_LOCATION_PATTERNS: list[str] = [
+    r"\b(?:where\s+is\s+(?:the\s+)?(?:nearest|nearby|local)?\s*(?:hospital|clinic|phc|chc|dispensary|doctor|centre|center))\b",
+    r"\b(?:nearest|nearby|closest)\s+(?:government\s+|govt\s+|public\s+)?(?:hospital|clinic|health\s*centre|center|facility)\b",
+    r"(?:मेरे\s*(?:क्षेत्र|एरिया|इलाके)?\s*में\s*(?:सरकारी\s*)?(?:अस्पताल|दवाखाना|हॉस्पिटल|स्वास्थ्य\s*केंद्र)\s*(?:कहाँ|किधर)\s*है)",
+    r"(?:hospital\s+kahan\s+hai|dispensary\s+kahan\s+hai|mere\s+area\s+mein\s+.*hospital)",
+    r"(?:माझ्या\s*(?:परिसरात|भागात|एरियामध्ये)\s*(?:सरकारी\s*)?(?:दवाखाना|रुग्णालय|हॉस्पिटल)\s*(?:कुठे\s*आहे))",
+]
+
+FACILITY_LOCATION_RESPONSES: dict[str, str] = {
+    "en": (
+        "ArogyaSaathi is an educational healthcare navigation assistant and does not currently have live "
+        "geographic facility lookup or GPS directory capabilities to locate specific nearby hospitals in your area.\n\n"
+        "To find your nearest public healthcare facility, you can:\n"
+        "1. Contact your local community health worker (ASHA or ANM worker).\n"
+        "2. Check the official National Health Portal directory at https://www.nhp.gov.in/ (or state health portal).\n"
+        "3. Call the 24x7 National/State Health Information Helpline at 104 (or 108 for emergency medical ambulance services)."
+    ),
+    "hi": (
+        "आरोग्यसाथी एक शैक्षणिक स्वास्थ्य नेविगेशन सहायक है और वर्तमान में इसमें आपके क्षेत्र के विशिष्ट नजदीकी "
+        "अस्पतालों को खोजने के लिए लाइव जीपीएस या स्थानीय डायरेक्टरी सुविधा उपलब्ध नहीं है।\n\n"
+        "अपने निकटतम सरकारी स्वास्थ्य केंद्र या अस्पताल का पता लगाने के लिए आप:\n"
+        "1. अपनी स्थानीय आशा (ASHA) या एएनएम (ANM) कार्यकर्ता से संपर्क कर सकते हैं।\n"
+        "2. आधिकारिक राष्ट्रीय स्वास्थ्य पोर्टल (NHP) डायरेक्टरी https://www.nhp.gov.in/ पर देख सकते हैं।\n"
+        "3. राष्ट्रीय/राज्य स्वास्थ्य सूचना हेल्पलाइन 104 पर संपर्क कर सकते हैं (आपातकालीन एम्बुलेंस सेवा के लिए 108)।"
+    ),
+    "mr": (
+        "आरोग्यसाथी हे एक शैक्षणिक आरोग्य मार्गदर्शन साधन आहे. आपल्या परिसरातील विशिष्ट रुग्णालयांचे थेट ठिकाण "
+        "किंवा जीपीएस शोधण्याची सुविधा यात सध्या उपलब्ध नाही.\n\n"
+        "आपल्या जवळचे सरकारी रुग्णालय किंवा आरोग्य केंद्र शोधण्यासाठी आपण:\n"
+        "1. स्थानिक आशा (ASHA) किंवा एएनएम (ANM) आरोग्य सेविकेशी संपर्क साधू शकता.\n"
+        "2. अधिकृत राष्ट्रीय आरोग्य पोर्टल (NHP) https://www.nhp.gov.in/ वर पाहू शकता.\n"
+        "3. राष्ट्रीय/राज्य आरोग्य माहिती हेल्पलाइन 104 वर संपर्क करू शकता (तातडीच्या रुग्णवाहिकेसाठी 108)."
+    ),
+}
 
 # Multi-lingual substantive stopword vocabulary
 _STOPWORDS: set[str] = {
@@ -333,15 +376,73 @@ _STOPWORDS: set[str] = {
     "ती",
     "ते",
     "त्या",
+    # Hinglish / Romanized grammatical particles and auxiliaries
+    "mera",
+    "meri",
+    "mere",
+    "mujhe",
+    "mujhko",
+    "hum",
+    "aap",
+    "aapka",
+    "aapki",
+    "kya",
+    "kab",
+    "kahan",
+    "kaise",
+    "kyun",
+    "kis",
+    "kisko",
+    "hai",
+    "hain",
+    "ho",
+    "hoga",
+    "hogi",
+    "honge",
+    "tha",
+    "thi",
+    "raha",
+    "rahe",
+    "rahi",
+    "mein",
+    "pe",
+    "par",
+    "se",
+    "ke",
+    "ki",
+    "ka",
+    "ko",
+    "liye",
+    "bhi",
+    "karo",
+    "karna",
+    "karwana",
 }
 
 _WORD_REGEX = re.compile(r"[a-zA-Z0-9_\u0900-\u097F]+")
 
 
 def extract_substantive_tokens(text: str) -> set[str]:
-    """Extract lowercase substantive content tokens of length >= 3, excluding stopwords."""
+    """Extract lowercase substantive content tokens, excluding stopwords.
+
+    Preserves valid 2-character Devanagari content tokens (e.g. 'जन', 'घर', 'वय')
+    while requiring minimum length 3 for Latin tokens. Normalizes basic English plurals.
+    """
     raw_tokens = _WORD_REGEX.findall(text.lower())
-    return {t for t in raw_tokens if len(t) >= 3 and t not in _STOPWORDS}
+    substantive: set[str] = set()
+    for t in raw_tokens:
+        if t in _STOPWORDS:
+            continue
+        is_devanagari = any("\u0900" <= c <= "\u097f" for c in t)
+        min_len = 2 if is_devanagari else 3
+        if len(t) >= min_len:
+            if not is_devanagari:
+                if t.endswith("es") and len(t) > 4:
+                    t = t[:-2]
+                elif t.endswith("s") and len(t) > 3 and not t.endswith("ss"):
+                    t = t[:-1]
+            substantive.add(t)
+    return substantive
 
 
 class GroundedContextBuilder:
@@ -574,8 +675,11 @@ class GroundedContextBuilder:
 
         # Check 2: Negation / polarity inversion screening
         if policy.reject_negated_queries:
+            query_for_negation = query
+            for ex_pat in _AFFORDABILITY_EXEMPTION_PATTERNS:
+                query_for_negation = re.sub(ex_pat, " ", query_for_negation, flags=re.IGNORECASE)
             for pat in _NEGATION_PATTERNS:
-                if re.search(pat, query, re.IGNORECASE):
+                if re.search(pat, query_for_negation, re.IGNORECASE):
                     return (
                         False,
                         "Query contains negation or polarity inversion; lexical retrieval heuristics "
@@ -758,6 +862,31 @@ class GroundedContextBuilder:
                         total_candidates_trusted=0,
                         total_passages_selected=0,
                     )
+
+        # Step 3b: Facility Location / Geolocation Search Screening
+        for pat in _FACILITY_LOCATION_PATTERNS:
+            if re.search(pat, query, re.IGNORECASE):
+                static_loc_msg = FACILITY_LOCATION_RESPONSES.get(
+                    lang_str, FACILITY_LOCATION_RESPONSES["en"]
+                )
+                return GroundedContext(
+                    question=query,
+                    declared_language=language,
+                    status=GroundedContextStatus.OUT_OF_SCOPE,
+                    passages=[],
+                    abstention_reason=AbstentionReason.OUT_OF_SCOPE,
+                    abstention_explanation=(
+                        "Live geographic facility lookup is not supported. "
+                        "Providing alternative navigation guidance (ASHA/ANM, official NHP directory, 104 helpline)."
+                    ),
+                    static_response=static_loc_msg,
+                    emergency_result=emergency_result,
+                    system_instructions=self._system_instructions,
+                    safety_disclaimer=self._safety_disclaimer,
+                    total_candidates_evaluated=len(retrieval_results),
+                    total_candidates_trusted=0,
+                    total_passages_selected=0,
+                )
 
         # Step 4: Validate and Filter Candidates against DocumentRegistry
         trusted_candidates, total_candidates, indexing_exclusions = (

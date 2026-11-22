@@ -22,6 +22,20 @@ from app.retrieval.hybrid_retriever import (
     HybridRetriever,
     PartialRetrievalFailureError,
 )
+from app.retrieval.production_index import (
+    EXCLUDED_UNRELIABLE_CHC_PAGES,
+    EXCLUDED_UNRELIABLE_PHC_PAGES,
+    EXCLUDED_UNRELIABLE_PMJAY_PAGES,
+    EXCLUDED_UNRELIABLE_SDH_DH_PAGES,
+    OFFICIAL_IPHS_DOCUMENT_IDS,
+    OFFICIAL_PRODUCTION_DOCUMENT_IDS,
+    OFFICIAL_SCHEME_DOCUMENT_IDS,
+    ProductionIndexingError,
+    build_production_bm25_retriever,
+    create_production_navigation_service,
+    load_production_chunks,
+    load_production_registry,
+)
 from app.retrieval.retrieval_evaluator import RetrievalEvaluator, run_evaluation
 from app.retrieval.semantic_retriever import SemanticRetriever
 from app.schemas.retrieval import (
@@ -32,6 +46,13 @@ from app.schemas.retrieval import (
 )
 
 __all__ = [
+    "EXCLUDED_UNRELIABLE_CHC_PAGES",
+    "EXCLUDED_UNRELIABLE_PHC_PAGES",
+    "EXCLUDED_UNRELIABLE_PMJAY_PAGES",
+    "EXCLUDED_UNRELIABLE_SDH_DH_PAGES",
+    "OFFICIAL_IPHS_DOCUMENT_IDS",
+    "OFFICIAL_PRODUCTION_DOCUMENT_IDS",
+    "OFFICIAL_SCHEME_DOCUMENT_IDS",
     "BM25Retriever",
     "BM25SearchResult",
     "ConflictingChunkError",
@@ -48,11 +69,16 @@ __all__ = [
     "HybridSearchResult",
     "NonFiniteEmbeddingError",
     "PartialRetrievalFailureError",
+    "ProductionIndexingError",
     "RetrievalEvaluator",
     "RobustBM25Okapi",
     "SemanticRetriever",
     "SemanticSearchResult",
     "SentenceTransformerEmbeddingModel",
+    "build_production_bm25_retriever",
+    "create_production_navigation_service",
+    "load_production_chunks",
+    "load_production_registry",
     "run_evaluation",
     "tokenize",
 ]

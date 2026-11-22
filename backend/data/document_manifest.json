@@ -1,6 +1,6 @@
 {
   "manifest_version": "1.0.0",
-  "last_updated": "2026-10-19",
+  "last_updated": "2026-11-16",
   "documents": [
     {
       "document_id": "iphs_2022_shc_hwc_uhwc",
@@ -20,6 +20,171 @@
       "is_synthetic_demo": false,
       "synthetic_demo_label": null,
       "notes": "Official MoHFW/NHSRC IPHS 2022 Volume-IV guidelines verified against the official NHSRC publication catalogue. Facility tier scope is strictly limited to Sub-Health Centres (SHC/HWC) and Urban Health and Wellness Centres (UHWC); not applicable to PHC, CHC, or District Hospital tiers."
+    },
+    {
+      "document_id": "iphs_2022_phc_uphc",
+      "title": "Indian Public Health Standards (IPHS) 2022 Guidelines for Primary Health Centres (Volume-III)",
+      "authoritative_source_url": "https://nhsrcindia.org/sites/default/files/PHC%20IPHS_2022_Guideline_pdf.pdf",
+      "publication_year": 2022,
+      "facility_tier_scope": [
+        "PHC"
+      ],
+      "local_relative_path": "iphs_2022_phc_uphc.pdf",
+      "expected_sha256": "a214d1bc8daf5fb193e5389a48e36c96591527c78aedb0d48774969ac0895ff5",
+      "is_downloaded": true,
+      "is_verified": true,
+      "verification_basis": "Official publication Volume-III of Indian Public Health Standards (IPHS) 2022 issued by Ministry of Health and Family Welfare (MoHFW), Government of India, catalogued and distributed via the National Health Systems Resource Centre (NHSRC) official publication portal at https://nhsrcindia.org/IPHS2022/iphs-2022-guidelines. Document identity, facility scope (PHC/UPHC), and SHA-256 checksum have been independently verified against the official NHSRC publication catalogue.",
+      "is_indexed": false,
+      "is_synthetic_demo": false,
+      "synthetic_demo_label": null,
+      "notes": "Official MoHFW/NHSRC IPHS 2022 Volume-III guidelines verified against the official NHSRC publication catalogue. Facility tier scope is strictly limited to Primary Health Centres (PHC and Urban PHC); not applicable to Sub-Health Centres, CHC, or District Hospital tiers."
+    },
+    {
+      "document_id": "iphs_2022_chc_uchc",
+      "title": "Indian Public Health Standards (IPHS) 2022 Guidelines for Community Health Centres (Volume-II)",
+      "authoritative_source_url": "https://nhsrcindia.org/sites/default/files/CHC%20IPHS%202022%20Guidelines%20pdf.pdf",
+      "publication_year": 2022,
+      "publication_date": "2022-05",
+      "document_version": "Volume-II (2022)",
+      "facility_tier_scope": [
+        "CHC"
+      ],
+      "geographic_scope": "NATIONAL",
+      "healthcare_domain": "FACILITY_STANDARDS",
+      "review_status": "APPROVED",
+      "local_relative_path": "iphs_2022_chc_uchc.pdf",
+      "expected_sha256": "c01e503333d18eb6330b382422f287e95382281c0717243db99bd4743c74bb46",
+      "is_downloaded": true,
+      "is_verified": true,
+      "verification_basis": "Official publication Volume-II of Indian Public Health Standards (IPHS) 2022 issued by Ministry of Health and Family Welfare (MoHFW), Government of India, catalogued and distributed via the National Health Systems Resource Centre (NHSRC) official publication portal at https://nhsrcindia.org/IPHS2022/iphs-2022-guidelines. Document identity, facility scope (CHC and UCHC), and SHA-256 checksum have been independently verified against the official NHSRC publication catalogue.",
+      "is_indexed": false,
+      "is_synthetic_demo": false,
+      "synthetic_demo_label": null,
+      "notes": "Official MoHFW/NHSRC IPHS 2022 Volume-II guidelines verified against the official NHSRC publication catalogue. Facility tier scope is strictly limited to Community Health Centres (30 beds, rural CHC and urban CHC); not applicable to SHC, PHC, or District Hospital tiers."
+    },
+    {
+      "document_id": "iphs_2022_sdh_dh",
+      "title": "Indian Public Health Standards (IPHS) 2022 Guidelines for Sub-District and District Hospitals (Volume-I)",
+      "authoritative_source_url": "https://nhsrcindia.org/sites/default/files/Volume%201_SDH-DH_0.pdf",
+      "publication_year": 2022,
+      "publication_date": "2022-05",
+      "document_version": "Volume-I (2022)",
+      "facility_tier_scope": [
+        "SDH",
+        "DH"
+      ],
+      "geographic_scope": "NATIONAL",
+      "healthcare_domain": "FACILITY_STANDARDS",
+      "review_status": "APPROVED",
+      "local_relative_path": "iphs_2022_sdh_dh.pdf",
+      "expected_sha256": "21274eb1362d583deaa4800560f6ca4e8dd7496cab87f252f06a68b64c5cbbdd",
+      "is_downloaded": true,
+      "is_verified": true,
+      "verification_basis": "Official publication Volume-I of Indian Public Health Standards (IPHS) 2022 issued by Ministry of Health and Family Welfare (MoHFW), Government of India, catalogued and distributed via the National Health Systems Resource Centre (NHSRC) official publication portal at https://nhsrcindia.org/IPHS2022/iphs-2022-guidelines. Document identity, facility scope (SDH 50-100 beds and DH 100-500 beds), and SHA-256 checksum have been independently verified against the official NHSRC publication catalogue.",
+      "is_indexed": false,
+      "is_synthetic_demo": false,
+      "synthetic_demo_label": null,
+      "notes": "Official MoHFW/NHSRC IPHS 2022 Volume-I guidelines verified against the official NHSRC publication catalogue. Facility tier scope is strictly limited to Sub-District Hospitals (SDH, 50-100 beds) and District Hospitals (DH, 100-500 beds); not applicable to primary care facilities."
+    },
+    {
+      "document_id": "pmjay_operational_guidelines",
+      "title": "Ayushman Bharat - National Health Protection Mission (AB-NHPM) Operational Guidelines",
+      "authoritative_source_url": "https://cdnbbsr.s3waas.gov.in/s3169779d3852b32ce8b1a1724dbf5217d/uploads/2022/05/2022050996.pdf",
+      "publication_year": 2022,
+      "publication_date": "2022-05",
+      "document_version": "Comprehensive Operational Guidelines",
+      "facility_tier_scope": [
+        "CHC",
+        "SDH",
+        "DH"
+      ],
+      "geographic_scope": "NATIONAL",
+      "healthcare_domain": "GOVERNMENT_SCHEMES",
+      "review_status": "APPROVED",
+      "local_relative_path": "schemes/pmjay_operational_guidelines.pdf",
+      "expected_sha256": "7e4e1baca9bfd856cd25264f39d7fd6e2a34e7324354586d45aa08e1b929ce0a",
+      "is_downloaded": true,
+      "is_verified": true,
+      "verification_basis": "Official national operational guidelines for Ayushman Bharat National Health Protection Mission (PM-JAY) published by the National Health Authority (NHA) / MoHFW, Government of India, catalogued via official S3WaaS infrastructure. Defines beneficiary identification (SECC 2011 criteria), Rs. 5 lakh family coverage, hospital empanelment, and grievance mechanisms.",
+      "is_indexed": false,
+      "is_synthetic_demo": false,
+      "synthetic_demo_label": null,
+      "notes": "Official NHA PM-JAY operational guidelines. Covers secondary and tertiary empanelled healthcare providers across India; applicable pan-India with national portability."
+    },
+    {
+      "document_id": "pmjay_pmam_guidelines",
+      "title": "Guidelines for Pradhan Mantri Arogya Mitra (PMAM) under Ayushman Bharat - Pradhan Mantri Jan Arogya Yojana (AB PM-JAY)",
+      "authoritative_source_url": "https://cdnbbsr.s3waas.gov.in/s3169779d3852b32ce8b1a1724dbf5217d/uploads/2022/05/2022051064.pdf",
+      "publication_year": 2022,
+      "publication_date": "2022-05",
+      "document_version": "Operational Guidelines for PMAM",
+      "facility_tier_scope": [
+        "CHC",
+        "SDH",
+        "DH"
+      ],
+      "geographic_scope": "NATIONAL",
+      "healthcare_domain": "GOVERNMENT_SCHEMES",
+      "review_status": "APPROVED",
+      "local_relative_path": "schemes/pmjay_pmam_guidelines.pdf",
+      "expected_sha256": "20968cd64ee9b2b0a60e3639ad87e3ca7426ff20232d27f689a73cbff3767f09",
+      "is_downloaded": true,
+      "is_verified": true,
+      "verification_basis": "Official operational guidelines for Pradhan Mantri Arogya Mitra (PMAM) published by National Health Authority (NHA), Government of India, catalogued on official S3WaaS portal. Establishes PMAM roles, hospital helpdesk workflow, beneficiary verification, Aadhaar QR scanning, e-card facilitation, and grievance assistance.",
+      "is_indexed": false,
+      "is_synthetic_demo": false,
+      "synthetic_demo_label": null,
+      "notes": "Official NHA guidelines for frontline hospital patient navigation via PMAM."
+    },
+    {
+      "document_id": "mjpjay_integrated_guidelines",
+      "title": "Integrated Ayushman Bharat - Pradhan Mantri Jan Arogya Yojana & Mahatma Jyotirao Phule Jan Arogya Yojana (MJPJAY 2.0) Operational Guidelines",
+      "authoritative_source_url": "https://phd.maharashtra.gov.in/en/publication/mahatma-jyotirao-phule-jan-arogya-yojana/",
+      "publication_year": 2024,
+      "publication_date": "2024-07",
+      "document_version": "MJPJAY 2.0 Universal Expansion (GR 2023 / Implementation 2024)",
+      "facility_tier_scope": [
+        "CHC",
+        "SDH",
+        "DH"
+      ],
+      "geographic_scope": "MAHARASHTRA",
+      "healthcare_domain": "GOVERNMENT_SCHEMES",
+      "review_status": "APPROVED",
+      "local_relative_path": "schemes/mjpjay_integrated_guidelines.pdf",
+      "expected_sha256": "f2311a3a29ceb646c0472bb330104cbfe92fe24d52f0634373bad4c8c9412f82",
+      "is_downloaded": true,
+      "is_verified": true,
+      "verification_basis": "Official scheme operational guidelines and Government Resolution (GR No. Mofuyo-2023/CR-160/Arogya-6 dated 28 July 2023, implemented 1 July 2024) issued by State Health Assurance Society (SHAS), Public Health Department, Government of Maharashtra. Establishes universal health coverage for all resident families across Maharashtra (Categories A to E, Yellow/Orange/White ration cards), Rs. 5 lakh cover per family, 1,356 packages, Arogyamitra role, and helplines 155388 and 1800 233 2200.",
+      "is_indexed": false,
+      "is_synthetic_demo": false,
+      "synthetic_demo_label": null,
+      "notes": "Official integrated MJPJAY 2.0 and AB PM-JAY guidelines for Maharashtra State."
+    },
+    {
+      "document_id": "mjpjay_gr_2025",
+      "title": "Government Resolution for Ayushman Bharat PM-JAY and MJPJAY Fund Allocation and Administrative Implementation (सार्वजनिक आरोग्य विभाग शासन निर्णय)",
+      "authoritative_source_url": "https://cdnbbsr.s3waas.gov.in/s3feecee9f1643651799ede2740927317a/uploads/2025/09/20250926222928856.pdf",
+      "publication_year": 2025,
+      "publication_date": "2025-07-31",
+      "document_version": "GR No. Prajayo-2025/E-1147394/MJPJAY & AB-PMJAY",
+      "facility_tier_scope": [
+        "CHC",
+        "SDH",
+        "DH"
+      ],
+      "geographic_scope": "MAHARASHTRA",
+      "healthcare_domain": "GOVERNMENT_SCHEMES",
+      "review_status": "APPROVED",
+      "local_relative_path": "schemes/mjpjay_gr_2025.pdf",
+      "expected_sha256": "6b15336b916e9ed8c27aa0fc32663e256706c5cf1affa67c2cc2a12a7bb9ddac",
+      "is_downloaded": true,
+      "is_verified": true,
+      "verification_basis": "Official Government Resolution in Marathi issued by Public Health Department, Government of Maharashtra, catalogued via S3WaaS official portal. Confirms 60:40 central:state cost sharing, administrative implementation orders, and execution through State Health Assurance Society.",
+      "is_indexed": false,
+      "is_synthetic_demo": false,
+      "synthetic_demo_label": null,
+      "notes": "Official Marathi Government Resolution for integrated scheme implementation orders."
     }
   ]
 }

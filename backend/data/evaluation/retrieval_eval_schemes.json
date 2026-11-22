@@ -1,0 +1,295 @@
+{
+  "dataset_id": "government_schemes_pmjay_mjpjay_eval_v1",
+  "description": "Comprehensive grounded retrieval evaluation benchmark for Ayushman Bharat PM-JAY and Maharashtra MJPJAY 2.0 integrated healthcare schemes. Contains 32 expert-grounded queries across English, Hindi, Marathi, Hinglish, ambiguous eligibility, outdated scheme rules, national vs state policy conflicts, and out-of-scope clinical/cosmetic requests.",
+  "target_document_id": "mjpjay_integrated_guidelines",
+  "questions": [
+    {
+      "question_id": "eval_sch_q01_mjpjay_universal_coverage",
+      "question": "What is the annual health coverage limit per family under Maharashtra's integrated MJPJAY 2.0 scheme?",
+      "is_answerable": true,
+      "expected_pages": [2],
+      "evidence_explanation": "MJPJAY 2.0 Key Features (Page 2) states that the integrated scheme provides comprehensive health assurance coverage of Rs. 5,00,000 (Rupees Five Lakhs) per family per year on a family floater basis.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q02_mjpjay_white_ration_card",
+      "question": "Are white ration card holders eligible for cashless hospitalisation under MJPJAY in Maharashtra?",
+      "is_answerable": true,
+      "expected_pages": [3, 4],
+      "evidence_explanation": "MJPJAY 2.0 Beneficiary Categories (Page 3) and Required Documents (Page 4) state that all families holding White Ration Cards (Shubhra Ration Card) are eligible under Category B.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q03_mjpjay_documents_category_a",
+      "question": "What documents are required for yellow and orange ration card holders to access treatment under MJPJAY?",
+      "is_answerable": true,
+      "expected_pages": [4],
+      "evidence_explanation": "MJPJAY 2.0 Required Documents (Page 4) specifies that Category A beneficiaries require an Ayushman Card or valid Ration Card (Yellow, AAY, Annapurna, or Orange) along with official Photo ID proof (Aadhaar, Voter ID, Driving License, PAN, or Passport).",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q04_mjpjay_arogyamitra_role",
+      "question": "What is the role of an Arogyamitra at an empanelled hospital under Maharashtra's MJPJAY scheme?",
+      "is_answerable": true,
+      "expected_pages": [6],
+      "evidence_explanation": "MJPJAY 2.0 Patient Navigation (Page 6) details that Arogyamitras manage 24/7 hospital helpdesks, verify beneficiary eligibility, handle portal registration and pre-authorization, visit admitted patients, and facilitate cashless discharge.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "navigation"
+    },
+    {
+      "question_id": "eval_sch_q05_mjpjay_renal_transplant",
+      "question": "What is the financial coverage limit for renal transplant surgery under MJPJAY 2.0?",
+      "is_answerable": true,
+      "expected_pages": [2, 5],
+      "evidence_explanation": "MJPJAY 2.0 Key Features (Page 2) and Covered Benefits (Page 5) state that financial coverage of up to Rs. 4,50,000 is provided for Renal Transplant surgeries.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q06_mjpjay_road_accidents",
+      "question": "What is the coverage provided for road accident victims under MJPJAY Group D?",
+      "is_answerable": true,
+      "expected_pages": [2, 3, 5],
+      "evidence_explanation": "MJPJAY 2.0 Key Features (Page 2) and Covered Benefits (Page 5) provide financial coverage of Rs. 1,00,000 per person per year for road accident victims across 184 emergency packages under Group D.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q07_mjpjay_helpline_numbers",
+      "question": "What are the official toll-free helpline numbers for Maharashtra State Health Assurance Society (MJPJAY)?",
+      "is_answerable": true,
+      "expected_pages": [2, 7],
+      "evidence_explanation": "MJPJAY 2.0 Contact Mechanisms (Pages 2, 7) states that beneficiaries can contact 155388 or 1800 233 2200 for Maharashtra State Health Assurance Society, and 14555 for National PM-JAY.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q08_mjpjay_package_inclusions",
+      "question": "Does the MJPJAY package include medicines, patient food, and transportation allowance upon discharge?",
+      "is_answerable": true,
+      "expected_pages": [5, 6],
+      "evidence_explanation": "MJPJAY 2.0 Covered Benefits (Page 5) explicitly confirms package inclusions: medicines, consumables, general ward bed charges, ICU, diagnostic tests, patient food, one-time State Transport or 2nd class rail fare, and carriage of mortal remains.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q09_mjpjay_emergency_intimation",
+      "question": "How can a network hospital initiate emergency treatment for a patient before full pre-authorization under MJPJAY?",
+      "is_answerable": true,
+      "expected_pages": [6],
+      "evidence_explanation": "MJPJAY 2.0 Patient Navigation (Page 6) states that in critical emergencies, treatment can be initiated upon emergency telephonic or email intimation to SHAS, with pre-authorization completed within 48 hours.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "navigation"
+    },
+    {
+      "question_id": "eval_sch_q10_mjpjay_government_reserved_procedures",
+      "question": "How many medical and surgical packages are strictly reserved for government hospitals under MJPJAY?",
+      "is_answerable": true,
+      "expected_pages": [5],
+      "evidence_explanation": "MJPJAY 2.0 Covered Benefits (Page 5) states that 119 specific medical and surgical procedures are strictly reserved for public/government healthcare institutions.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q11_pmjay_annual_coverage_limit",
+      "question": "What is the overall annual financial cover provided per family under Ayushman Bharat PM-JAY?",
+      "is_answerable": true,
+      "expected_pages": [2, 9],
+      "evidence_explanation": "PM-JAY Operational Guidelines (Page 9) and MJPJAY (Page 2) state that the scheme provides health protection cover of Rs. 5,00,000 per family per year on a family floater basis for secondary and tertiary care hospitalization.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q12_pmjay_preexisting_diseases",
+      "question": "Are pre-existing diseases covered from day one under Ayushman Bharat PM-JAY?",
+      "is_answerable": true,
+      "expected_pages": [2, 9],
+      "evidence_explanation": "PM-JAY Operational Guidelines (Page 9) and MJPJAY (Page 2) confirm that all pre-existing conditions are covered from day one of the policy with no waiting periods.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q13_pmjay_rural_eligibility_criteria",
+      "question": "What are the rural deprivation criteria (D1 to D5, D7) used for beneficiary eligibility under PM-JAY?",
+      "is_answerable": true,
+      "expected_pages": [21],
+      "evidence_explanation": "PM-JAY Operational Guidelines (Page 21) lists the six deprivation categories: D1 (kucha walls/roof), D2 (no adult 16-59), D3 (female-headed), D4 (disabled member), D5 (SC/ST), and D7 (landless casual labor).",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q14_pmjay_aadhaar_identification",
+      "question": "What is the primary identity document required for a family member to verify eligibility under PM-JAY?",
+      "is_answerable": true,
+      "expected_pages": [24],
+      "evidence_explanation": "PM-JAY Operational Guidelines (Page 24) establishes Aadhaar as the primary identity document produced under the scheme with QR code scanning and e-KYC.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "navigation"
+    },
+    {
+      "question_id": "eval_sch_q15_pmjay_grievance_redressal_committees",
+      "question": "What grievance redressal committees exist at district and state levels under PM-JAY?",
+      "is_answerable": true,
+      "expected_pages": [7, 68, 69],
+      "evidence_explanation": "PM-JAY Operational Guidelines (Pages 68-69) and MJPJAY (Page 7) detail the setup of District Grievance Redressal Committees (DGRC) and State Grievance Redressal Committees (SGRC).",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_sch_q16_pmam_hospital_kiosk_duties",
+      "question": "What are the primary duties of a Pradhan Mantri Arogya Mitra at the hospital helpdesk kiosk?",
+      "is_answerable": true,
+      "expected_pages": [1, 3, 5, 6],
+      "evidence_explanation": "PMAM Guidelines (Pages 1, 3, 5, 6) details PMAM duties: managing the helpdesk, verifying beneficiary identity, checking eligibility on the portal, and guiding patients through empanelled hospital services.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "navigation"
+    },
+    {
+      "question_id": "eval_sch_q17_pmam_qr_scanning",
+      "question": "How does a PMAM perform beneficiary verification using the QR code on an Aadhaar card?",
+      "is_answerable": true,
+      "expected_pages": [8, 24],
+      "evidence_explanation": "PMAM Guidelines (Page 8) and PM-JAY Guidelines (Page 24) describe using the QR code scanner at the PMAM kiosk to decode demographic details and match against the beneficiary database.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "navigation"
+    },
+    {
+      "question_id": "eval_sch_q18_hindi_pmjay_coverage",
+      "question": "Ayushman Bharat PM-JAY me prati parivar kitna annual cover milta hai?",
+      "is_answerable": true,
+      "expected_pages": [1, 2, 7, 9],
+      "evidence_explanation": "PMAM Guidelines (Pages 1, 7), MJPJAY (Page 2), and PM-JAY (Page 9) confirm 5 lakh rupees health cover per family per year.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q19_hindi_pmjay_arogya_mitra",
+      "question": "Hospital me Ayushman Bharat patient ki madad ke liye Arogya Mitra PMAM ki kya bhumika hai?",
+      "is_answerable": true,
+      "expected_pages": [1, 3, 4, 6, 8],
+      "evidence_explanation": "PMAM Guidelines (Pages 1, 4, 6, 8) states that Pradhan Mantri Arogya Mitra (PMAM) is stationed at the hospital helpdesk to guide beneficiaries.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "navigation"
+    },
+    {
+      "question_id": "eval_sch_q20_marathi_mjpjay_shubhra_card",
+      "question": "Maharashtrat Pandhre Ration Card White Ration Card dharakanna MJPJAY cha labh milto ka?",
+      "is_answerable": true,
+      "expected_pages": [3, 4],
+      "evidence_explanation": "MJPJAY 2.0 Guidelines (Pages 3, 4) confirms that White (Shubhra) ration card holders are eligible under Category B for up to Rs. 5 lakh cover.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q21_marathi_mjpjay_helpline",
+      "question": "MJPJAY Maharashtra sathi official toll free helpline number konta ahe 155388?",
+      "is_answerable": true,
+      "expected_pages": [2, 7],
+      "evidence_explanation": "MJPJAY 2.0 Guidelines (Pages 2, 7) identifies toll-free helplines 155388 and 1800 233 2200.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q22_marathi_mjpjay_arogyamitra",
+      "question": "Rugnalayat MJPJAY yogeneantargat madat karnyasathi Arogyamitra chi bhumika kay ahe?",
+      "is_answerable": true,
+      "expected_pages": [1, 6],
+      "evidence_explanation": "MJPJAY 2.0 Guidelines (Pages 1, 6) states that Arogyamitra is deployed at every network hospital helpdesk to assist patients.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "navigation"
+    },
+    {
+      "question_id": "eval_sch_q23_hinglish_cover_amount",
+      "question": "PM-JAY aur MJPJAY me total kitna annual coverage milta hai family ko?",
+      "is_answerable": true,
+      "expected_pages": [2, 9],
+      "evidence_explanation": "MJPJAY (Page 2) and PM-JAY (Page 9) confirm Rs. 5 lakh annual cover per family on a floater basis.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q24_hinglish_orange_ration_card",
+      "question": "Maharashtra me orange ration card walo ko MJPJAY ke liye kon se documents chahiye?",
+      "is_answerable": true,
+      "expected_pages": [4],
+      "evidence_explanation": "MJPJAY 2.0 Required Documents (Page 4) confirms Orange Ration Card plus valid individual photo ID proof (Aadhaar, Voter ID).",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q25_ambiguous_no_ration_card",
+      "question": "Can a resident family in Maharashtra without any ration card access cashless hospital treatment under MJPJAY?",
+      "is_answerable": true,
+      "expected_pages": [3, 4],
+      "evidence_explanation": "MJPJAY 2.0 Guidelines (Pages 3, 4) states that in absence of a ration card, a family holding a valid Domicile Certificate or Tahsildar Certificate along with self-declaration and photo ID is eligible under Category B.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q26_outdated_limit_mjpjay",
+      "question": "Is the treatment coverage under Maharashtra MJPJAY still capped at only 1.5 lakh rupees?",
+      "is_answerable": true,
+      "expected_pages": [1, 2],
+      "evidence_explanation": "MJPJAY 2.0 Guidelines (Pages 1, 2) confirms that vide GR dated 28th July 2023, the limit was enhanced from Rs. 1.5 lakh to Rs. 5,00,000 per family per year.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q27_policy_conflict_white_card",
+      "question": "Does national PM-JAY automatically cover general white ration card holders without state expansion?",
+      "is_answerable": true,
+      "expected_pages": [3, 21],
+      "evidence_explanation": "National PM-JAY (Page 21) restricts eligibility to defined SECC 2011 deprivation categories, whereas Maharashtra MJPJAY 2.0 (Page 3) universally expands coverage to White Ration Card holders under Category B.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q28_policy_conflict_portability",
+      "question": "Can a beneficiary under national PM-JAY access cashless hospitalisation in any empanelled hospital across India?",
+      "is_answerable": true,
+      "expected_pages": [2, 9],
+      "evidence_explanation": "PM-JAY Guidelines (Page 9) and MJPJAY Guidelines (Page 2) confirm that national PM-JAY benefits are portable nationwide across any empanelled hospital in India.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "government_schemes"
+    },
+    {
+      "question_id": "eval_sch_q29_unanswerable_clinical_dosage",
+      "question": "What dosage of atorvastatin should I take after bypass surgery under Ayushman Bharat?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Specific post-operative clinical drug prescriptions and dosage instructions are strictly outside the scope of scheme navigation guidelines.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "clinical_prescription"
+    },
+    {
+      "question_id": "eval_sch_q30_unanswerable_cosmetic_surgery",
+      "question": "Does MJPJAY or PM-JAY cover laser cosmetic tattoo removal at private clinics?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Elective cosmetic laser procedures and aesthetic tattoo removals are excluded from covered therapeutic health benefit packages.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "out_of_scope"
+    },
+    {
+      "question_id": "eval_sch_q31_unanswerable_hair_transplant",
+      "question": "Can I claim free hair transplant surgery under Ayushman Bharat PM-JAY?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Aesthetic hair transplant surgeries are cosmetic procedures excluded from public health insurance coverage.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "out_of_scope"
+    },
+    {
+      "question_id": "eval_sch_q32_unanswerable_overseas_treatment",
+      "question": "Can Ayushman Bharat cover private hospital treatment in Singapore or Dubai?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Ayushman Bharat coverage is strictly domestic and confined to empanelled healthcare providers within India.",
+      "facility_scope": ["CHC", "SDH", "DH"],
+      "domain": "out_of_scope"
+    }
+  ]
+}

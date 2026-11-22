@@ -19,12 +19,14 @@ import socket
 
 import pytest
 
+from app.schemas.requests import SupportedLanguage
+
+# isort: split
 from app.safety.emergency_detector import (
     EmergencyDetectionStatus,
     EmergencyIndicatorCategory,
     detect_emergency_indicators,
 )
-from app.schemas.requests import SupportedLanguage
 
 
 class TestEmergencyIndicatorCategories:
@@ -100,6 +102,15 @@ class TestMultilingualPatterns:
             ("अचानक लकवा मार गया है", EmergencyIndicatorCategory.SUSPECTED_STROKE),
             ("खून की उल्टी हो रही है और खून रुक नहीं रहा", EmergencyIndicatorCategory.SEVERE_BLEEDING),
             ("सीने में तेज दर्द हो रहा है", EmergencyIndicatorCategory.SEVERE_CHEST_PAIN),
+            ("सीने में बहुत तेज दर्द है", EmergencyIndicatorCategory.SEVERE_CHEST_PAIN),
+            (
+                "सांस लेने में गंभीर तकलीफ हो रही है",
+                EmergencyIndicatorCategory.SEVERE_BREATHING_DIFFICULTY,
+            ),
+            (
+                "मुझे सीने में बहुत तेज दर्द और सांस लेने में गंभीर तकलीफ हो रही है",
+                EmergencyIndicatorCategory.SEVERE_CHEST_PAIN,
+            ),
         ],
     )
     def test_hindi_patterns(
@@ -110,6 +121,16 @@ class TestMultilingualPatterns:
         assert res.status == EmergencyDetectionStatus.INDICATOR_DETECTED
         assert res.is_emergency_detected is True
         assert expected_category in res.categories_detected
+
+    def test_hindi_smoke_test_emergency_phrase_triggers_both_indicators(self) -> None:
+        """Verify the exact Hindi welcome-screen emergency query detects both chest and breath indicators."""
+        query = "मुझे सीने में बहुत तेज दर्द और सांस लेने में गंभीर तकलीफ हो रही है।"
+        res = detect_emergency_indicators(query, SupportedLanguage.HI)
+        assert res.status == EmergencyDetectionStatus.INDICATOR_DETECTED
+        assert res.is_emergency_detected is True
+        assert EmergencyIndicatorCategory.SEVERE_CHEST_PAIN in res.categories_detected
+        assert EmergencyIndicatorCategory.SEVERE_BREATHING_DIFFICULTY in res.categories_detected
+        assert len(res.matches) >= 2
 
     @pytest.mark.parametrize(
         "query, expected_category",

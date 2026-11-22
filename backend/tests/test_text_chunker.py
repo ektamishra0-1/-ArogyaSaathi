@@ -814,3 +814,104 @@ class TestTextChunkerRegressionDefects:
         assert len(chunks) == 2
         assert chunks[0] == "first    second"
         assert chunks[1] == "second    third"
+
+
+class TestTableContextPreservation:
+    """Test suite for table header context extraction and preservation during chunking."""
+
+    def test_extract_table_header_structured_table(self) -> None:
+        """extract_table_header extracts table title and column headers up to data rows."""
+        table_text = (
+            "68 | INDIAN PUBLIC HEALTH STANDARDS | Health and Wellness Centre\n"
+            "ANNEXURE 5\n"
+            "Roles & Responsibilities of staff at PHC/UPHC\n"
+            "Human Resource for Health\n"
+            "PHC UPHC Polyclinic 24x7 PHC* 24x7 UPHC* Remarks\n"
+            "E D E D E D E D E D\n"
+            "MO MBBS 1 1 2 - 2 - 2 1 2 1 *One doctor round the clock\n"
+            "Staff Nurses 2 1 1 1 2 - 7* - 7* -\n"
+        )
+        header = TextChunker.extract_table_header(table_text)
+        assert header is not None
+        assert "ANNEXURE 5" in header
+        assert "Roles & Responsibilities of staff at PHC/UPHC" in header
+        assert "PHC UPHC Polyclinic" in header
+        assert "E D E D" in header
+        # Must not include the actual data rows
+        assert "MO MBBS" not in header
+        assert "Staff Nurses" not in header
+
+    def test_extract_table_header_unstructured_text(self) -> None:
+        """extract_table_header returns None for regular narrative text without a table."""
+        text = (
+            "This is a general narrative section describing healthcare facilities and operations."
+        )
+        assert TextChunker.extract_table_header(text) is None
+        assert TextChunker.extract_table_header("") is None
+
+    def test_preserve_table_context_on_continuation_chunks(self) -> None:
+        """Continuation chunks retain table header context when preserve_table_context=True."""
+        page_text = (
+            "ANNEXURE 5\n"
+            "Roles & Responsibilities of staff at PHC/UPHC\n"
+            "PHC UPHC Polyclinic 24x7 PHC*\n"
+            "E D E D E D E D\n"
+            + ("Row details describing various positions and responsibilities. " * 15)
+        )
+        page = ExtractedPDFPage(
+            document_id="test_doc",
+            document_title="Test Document",
+            page_number=1,
+            character_count=len(page_text),
+            text=page_text,
+            has_text=True,
+            is_official_document=True,
+            is_verified=True,
+            is_indexed=False,
+            source_url="https://example.gov/doc.pdf",
+        )
+
+        chunker = TextChunker(chunk_size=200, chunk_overlap=20, preserve_table_context=True)
+        chunks = chunker.chunk_page(page)
+
+        assert len(chunks) > 1
+        # Chunk 0 has the initial text containing the table header
+        assert "ANNEXURE 5" in chunks[0].text
+        # Chunk 1 (continuation) must have the table context prepended
+        assert chunks[1].chunk_index == 1
+        assert "Table Context" in chunks[1].text
+        assert "Roles & Responsibilities" in chunks[1].text
+
+    def test_preserve_table_context_disabled_by_default(self) -> None:
+        """When preserve_table_context=False, continuation chunks do not get table header prepended."""
+        page_text = (
+            "ANNEXURE 5\n"
+            "Roles & Responsibilities of staff at PHC/UPHC\n"
+            "PHC UPHC Polyclinic 24x7 PHC*\n"
+            "E D E D E D E D\n"
+            + ("Row details describing various positions and responsibilities. " * 15)
+        )
+        page = ExtractedPDFPage(
+            document_id="test_doc",
+            document_title="Test Document",
+            page_number=1,
+            character_count=len(page_text),
+            text=page_text,
+            has_text=True,
+            is_official_document=True,
+            is_verified=True,
+            is_indexed=False,
+            source_url="https://example.gov/doc.pdf",
+        )
+
+        chunker = TextChunker(chunk_size=200, chunk_overlap=20, preserve_table_context=False)
+        chunks = chunker.chunk_page(page)
+
+        assert len(chunks) > 1
+        # Chunk 1 does not have Table Context prepended
+        assert "Table Context" not in chunks[1].text
+
+    def test_preserve_table_context_type_validation(self) -> None:
+        """Invalid type for preserve_table_context raises TypeError."""
+        with pytest.raises(TypeError):
+            TextChunker(preserve_table_context="yes")  # type: ignore[arg-type]

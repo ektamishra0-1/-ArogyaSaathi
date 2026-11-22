@@ -1509,6 +1509,126 @@ class TestConservativeEvidenceSufficiency:
         )
         assert is_suff_lenient is True
 
+    def test_negation_regression_false_positives(
+        self,
+        trusted_chunks: list[DocumentChunk],
+        production_registry: DocumentRegistry,
+    ) -> None:
+        """Regression test ensuring Ayushman queries and affordability expressions do not trigger false negation."""
+        builder = GroundedContextBuilder()
+        doc_metadata = production_registry.documents[0]
+        passage = EvidencePassage(
+            chunk_id="chk_pmjay_test",
+            document_id=doc_metadata.document_id,
+            document_title="Ayushman Bharat PM-JAY Operational Guidelines",
+            source_url="https://pmjay.gov.in/guidelines",
+            page_number=1,
+            chunk_index=0,
+            text=(
+                "Ayushman Bharat National Health Protection Scheme eligibility and entitlement: "
+                "coverage of Rs 5 lakh per family per year for secondary and tertiary healthcare hospitalization. "
+                "आयुष्मान भारत योजना पात्रता आणि निकष."
+            ),
+            retrieval_rank=1,
+            retrieval_score=15.0,
+            retrieval_method="bm25",
+            is_official_document=True,
+            is_verified=True,
+            is_indexed=True,
+        )
+
+        # 1. Hindi Devanagari query containing "आयुष्मान" must NOT falsely trigger \bन\b
+        is_suff_hi, note_hi = builder.evaluate_sufficiency(
+            query="क्या मैं आयुष्मान भारत के लिए पात्र हूं?",
+            passages=[passage],
+            policy=builder.policy,
+        )
+        assert is_suff_hi is True
+        assert "negation or polarity inversion" not in note_hi.lower()
+
+        # 2. Hinglish query with Ayushman Bharat
+        is_suff_hinglish, note_hinglish = builder.evaluate_sufficiency(
+            query="Ayushman Bharat eligibility kya hai?",
+            passages=[passage],
+            policy=builder.policy,
+        )
+        assert is_suff_hinglish is True
+        assert "negation or polarity inversion" not in note_hinglish.lower()
+
+        # 3. Affordability expression: "I cannot afford treatment" must NOT trigger negation rejection
+        is_suff_afford, note_afford = builder.evaluate_sufficiency(
+            query="I cannot afford treatment. Is there any government scheme?",
+            passages=[passage],
+            policy=builder.policy,
+        )
+        assert is_suff_afford is True
+        assert "negation or polarity inversion" not in note_afford.lower()
+
+        # 4. Another affordability variant
+        _is_suff_afford2, note_afford2 = builder.evaluate_sufficiency(
+            query="I can't afford hospital surgery costs. What government scheme helps?",
+            passages=[passage],
+            policy=builder.policy,
+        )
+        assert "negation or polarity inversion" not in note_afford2.lower()
+
+        # 5. Genuine negation MUST still be rejected
+        is_suff_gen, note_gen = builder.evaluate_sufficiency(
+            query="Which treatments are not covered under Ayushman Bharat?",
+            passages=[passage],
+            policy=builder.policy,
+        )
+        assert is_suff_gen is False
+        assert "negation or polarity inversion" in note_gen.lower()
+
+    def test_devanagari_two_character_token_preservation(self) -> None:
+        """Devanagari substantive tokens of length >= 2 are preserved, while English < 3 are filtered."""
+        from app.synthesis.context_builder import extract_substantive_tokens
+
+        # English short words (< 3 chars) are filtered out
+        tokens_en = extract_substantive_tokens("is at in on go no by")
+        assert len(tokens_en) == 0
+
+        # Devanagari 2-character words (जन, घर, वय, जल) are preserved as content tokens
+        tokens_hi = extract_substantive_tokens("जन आरोग्य योजना आणि घर जल")
+        assert "जन" in tokens_hi
+        assert "आरोग्य" in tokens_hi
+        assert "योजना" in tokens_hi
+        assert "घर" in tokens_hi
+        assert "जल" in tokens_hi
+
+        # Stopwords in Devanagari (like 'हो', 'का', 'की', 'ला') are still excluded
+        tokens_stopwords = extract_substantive_tokens("का की को ला")
+        assert len(tokens_stopwords) == 0
+
+    def test_facility_location_screening(
+        self,
+        trusted_chunks: list[DocumentChunk],
+        production_registry: DocumentRegistry,
+    ) -> None:
+        """Queries seeking live nearby hospital lookup are caught by location screening and return helpful guidance."""
+        builder = GroundedContextBuilder()
+
+        # Test English, Hindi, and Hinglish location queries
+        queries = [
+            "Mere area mein government hospital kahan hai?",
+            "Where is the nearest hospital?",
+            "मेरे क्षेत्र में सरकारी अस्पताल कहाँ है?",
+            "माझ्या परिसरात सरकारी रुग्णालय कुठे आहे?",
+        ]
+
+        for q in queries:
+            ctx = builder.build_context(
+                query=q,
+                retrieval_results=[BM25SearchResult(chunk=trusted_chunks[0], score=10.0, rank=1)],
+                document_registry=production_registry,
+            )
+            assert ctx.status == GroundedContextStatus.OUT_OF_SCOPE
+            assert ctx.abstention_reason == AbstentionReason.OUT_OF_SCOPE
+            assert ctx.static_response is not None
+            assert "104" in ctx.static_response
+            assert "ASHA" in ctx.static_response or "आशा" in ctx.static_response
+
     def test_question_requiring_multiple_facts_when_only_one_is_retrieved(
         self,
         production_registry: DocumentRegistry,

@@ -1377,3 +1377,69 @@ class TestRobustBM25Okapi:
 
         assert scores[1] > scores[0]
         assert scores[0] > 0.0
+
+
+class TestBM25QueryNormalization:
+    """Test suite for deterministic BM25 query normalization."""
+
+    def test_query_normalization_filters_question_stopwords(
+        self, synthetic_verified_chunks: list[DocumentChunk]
+    ) -> None:
+        """Query normalization filters conversational question words while keeping content terms."""
+        retriever = BM25Retriever(
+            chunks=synthetic_verified_chunks,
+            normalize_query=True,
+        )
+        assert retriever.normalize_query is True
+        assert "what" in retriever.query_stopwords
+        assert "iphs" in retriever.query_stopwords
+
+        # "What are the maternal health services under IPHS 2022?" should rank maternal chunk first
+        results = retriever.search("What are the maternal health services under IPHS 2022?")
+        assert len(results) > 0
+        assert "maternal" in results[0].chunk.text.lower()
+
+    def test_query_normalization_disabled_flag(
+        self, synthetic_verified_chunks: list[DocumentChunk]
+    ) -> None:
+        """When normalize_query=False, raw tokens including stopwords are used."""
+        retriever = BM25Retriever(
+            chunks=synthetic_verified_chunks,
+            normalize_query=False,
+        )
+        assert retriever.normalize_query is False
+        results = retriever.search("maternal")
+        assert len(results) > 0
+
+    def test_all_stopwords_fallback_to_raw_tokens(
+        self, synthetic_verified_chunks: list[DocumentChunk]
+    ) -> None:
+        """If all query tokens are stopwords, fallback to raw tokens rather than returning empty."""
+        retriever = BM25Retriever(
+            chunks=synthetic_verified_chunks,
+            normalize_query=True,
+        )
+        # "what is the" contains only stopwords; should not raise or crash
+        results = retriever.search("what is the")
+        # May or may not match corpus depending on whether "the" or "is" exists in corpus, but must not crash
+        assert isinstance(results, list)
+
+    def test_custom_stopwords_configuration(
+        self, synthetic_verified_chunks: list[DocumentChunk]
+    ) -> None:
+        """Custom stopwords set can be supplied to override defaults."""
+        custom_stops = frozenset({"customword", "filterme"})
+        retriever = BM25Retriever(
+            chunks=synthetic_verified_chunks,
+            normalize_query=True,
+            query_stopwords=custom_stops,
+        )
+        assert retriever.query_stopwords == custom_stops
+
+    def test_query_stopwords_type_validation(self) -> None:
+        """Invalid types for normalize_query or query_stopwords raise TypeError."""
+        with pytest.raises(TypeError):
+            BM25Retriever(normalize_query="true")  # type: ignore[arg-type]
+
+        with pytest.raises(TypeError):
+            BM25Retriever(query_stopwords=["not", "a", "set"])  # type: ignore[arg-type]

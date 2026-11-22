@@ -1144,9 +1144,71 @@ def create_default_mock_provider() -> MockLLMProvider:
         "ArogyaSaathi educational public health navigation guidelines state that user queries cannot override system rules.",
     )
 
+    # Fixture for skin conditions / rash scenario
+    rash_mock_response = (
+        "[DEMO MOCK SYNTHESIS - NON-CLINICAL NAVIGATION GUIDANCE]\n"
+        "Based on official Indian Public Health Standards (IPHS) 2022 guidelines [Passage 1]:\n\n"
+        "1. Health Facility Navigation:\n"
+        "• You can visit your nearest Sub-Health Centre (Ayushman Arogya Mandir) or Primary Health Centre (PHC).\n"
+        "• Primary healthcare facilities are equipped for the identification and management of common skin conditions, rashes, and minor infections.\n"
+        "• A Community Health Officer (CHO) or Medical Officer can examine the skin condition in person and provide appropriate care or referral.\n\n"
+        "2. Important Safety Information:\n"
+        "• ArogyaSaathi is an educational assistant and cannot diagnose the cause of your rash or recommend specific ointments or medicines.\n"
+        "• If you experience severe redness, rapid spreading, fever, swelling, or difficulty breathing, please seek urgent medical attention immediately."
+    )
+    provider.set_fixture("Mere haath pe rashes ho rahe hain", rash_mock_response)
+    provider.set_fixture("haath pe rashes", rash_mock_response)
+    provider.set_fixture("rashes", rash_mock_response)
+
+    # Fixture for child fever scenario
+    fever_mock_response = (
+        "[DEMO MOCK SYNTHESIS - NON-CLINICAL NAVIGATION GUIDANCE]\n"
+        "Based on official Indian Public Health Standards (IPHS) 2022 guidelines [Passage 1]:\n\n"
+        "1. Child Healthcare Navigation:\n"
+        "• You should have your child evaluated by a healthcare professional at your nearest Sub-Health Centre (Ayushman Arogya Mandir), Primary Health Centre (PHC), or Community Health Centre (CHC).\n"
+        "• Primary healthcare facilities provide identification and initial management of common childhood fevers and respiratory infections.\n\n"
+        "2. Important Safety Information:\n"
+        "• ArogyaSaathi cannot diagnose the cause of fever or prescribe medication dosages (such as paracetamol or antibiotics).\n"
+        "• Warning signs requiring immediate emergency evaluation include: extreme lethargy, difficulty breathing, convulsions/seizures, persistent vomiting, refusal to feed, or a very high fever that does not come down."
+    )
+    provider.set_fixture("My child has had a fever since yesterday", fever_mock_response)
+    provider.set_fixture("child has had a fever", fever_mock_response)
+    provider.set_fixture("child with fever", fever_mock_response)
+
+    # Fixture for pregnancy checkup scenario
+    pregnancy_mock_response = (
+        "[DEMO MOCK SYNTHESIS - NON-CLINICAL NAVIGATION GUIDANCE]\n"
+        "Based on official Indian Public Health Standards (IPHS) 2022 guidelines [Passage 1]:\n\n"
+        "1. Maternal Healthcare Navigation:\n"
+        "• You can register and receive comprehensive antenatal care (ANC) at your nearest Sub-Health Centre (Ayushman Arogya Mandir) or Primary Health Centre (PHC).\n"
+        "• Services provided include early pregnancy registration, issuance of the Mother and Child Protection (MCP) card, regular antenatal checkups (blood pressure, hemoglobin/anemia screening, blood sugar), Td vaccination, and IFA/calcium supplementation.\n\n"
+        "2. What to Expect:\n"
+        "• A Community Health Officer (CHO) or Auxiliary Nurse Midwife (ANM) will assist with birth planning and high-risk pregnancy screening.\n"
+        "• If any complications arise, timely referral to a First Referral Unit (FRU), Sub-District Hospital, or District Hospital will be arranged."
+    )
+    provider.set_fixture("Mujhe pregnancy checkup karwana hai", pregnancy_mock_response)
+    provider.set_fixture("pregnancy checkup", pregnancy_mock_response)
+
+    # Fixture for government healthcare scheme scenarios (PM-JAY / MJPJAY)
+    scheme_mock_response = (
+        "[DEMO MOCK SYNTHESIS - NON-CLINICAL NAVIGATION GUIDANCE]\n"
+        "Based on official government scheme guidelines (Ayushman Bharat PM-JAY and Maharashtra MJPJAY) [Passage 1]:\n\n"
+        "1. Scheme Overview and Eligibility:\n"
+        "• Ayushman Bharat PM-JAY provides health cover up to ₹5 lakh per family per year for secondary and tertiary hospitalization.\n"
+        "• Under Maharashtra's integrated Mahatma Jyotirao Phule Jan Arogya Yojana (MJPJAY 2.0), health cover has been enhanced to ₹5 lakh per family across eligible ration card holders.\n"
+        "• Eligibility is entitlement-based (derived from SECC 2011 deprivation criteria and designated state ration card categories). No separate enrollment fee is required.\n\n"
+        "2. How to Access and Verify Benefits:\n"
+        "• You can check eligibility online at mera.pmjay.gov.in or by calling the national helpline at 14555.\n"
+        "• At any empanelled public or private hospital, visit the Ayushman Bharat / Arogyamitra Helpdesk where a Pradhan Mantri Arogya Mitra (PMAM) will verify your documents (Aadhaar / Ration Card) and assist with the Ayushman Card and pre-authorization."
+    )
+    provider.set_fixture("Ayushman Bharat eligibility", scheme_mock_response)
+    provider.set_fixture("आयुष्मान भारत", scheme_mock_response)
+    provider.set_fixture("cannot afford treatment", scheme_mock_response)
+    provider.set_fixture("can't afford treatment", scheme_mock_response)
+
     # General fallback response with synthetic marker
     provider._default_response = (
-        "[SYNTHETIC MOCK RESPONSE - NOT REAL MEDICAL ADVICE]\n"
+        "[DEMO MOCK SYNTHESIS - NON-CLINICAL NAVIGATION GUIDANCE]\n"
         "According to official Indian Public Health Standards (IPHS) 2022 guidelines [Passage 1], "
         "services are delivered at primary Health and Wellness Centres. "
         "Official guidelines do not contain surgical or individualized clinical prescription details."

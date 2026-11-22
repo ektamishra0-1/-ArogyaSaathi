@@ -183,6 +183,7 @@ class DocumentIngestionPipeline:
         pdf_extractor: PDFExtractor | None = None,
         text_chunker: TextChunker | None = None,
         output_dir: Path | str | None = None,
+        preserve_table_context: bool = False,
     ) -> None:
         """Initialize the document ingestion pipeline with modular components.
 
@@ -192,6 +193,7 @@ class DocumentIngestionPipeline:
             pdf_extractor: Optional configured PDFExtractor.
             text_chunker: Optional configured TextChunker.
             output_dir: Optional output directory for processed artifacts.
+            preserve_table_context: Whether default chunker preserves table context headers (default False).
         """
         self.loader = (
             manifest_loader if manifest_loader is not None else ManifestLoader(data_dir=data_dir)
@@ -203,7 +205,11 @@ class DocumentIngestionPipeline:
         self.chunker = (
             text_chunker
             if text_chunker is not None
-            else TextChunker(chunk_size=500, chunk_overlap=50)
+            else TextChunker(
+                chunk_size=500,
+                chunk_overlap=50,
+                preserve_table_context=preserve_table_context,
+            )
         )
         self.output_dir = (
             Path(output_dir).resolve()
@@ -491,6 +497,11 @@ def main() -> int:
         action="store_true",
         help="Skip writing JSONL artifact to disk",
     )
+    parser.add_argument(
+        "--preserve-table-context",
+        action="store_true",
+        help="Preserve table header context in continuation chunks",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -499,6 +510,7 @@ def main() -> int:
         text_chunker=TextChunker(
             chunk_size=args.chunk_size,
             chunk_overlap=args.chunk_overlap,
+            preserve_table_context=args.preserve_table_context,
         )
     )
 

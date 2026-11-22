@@ -97,3 +97,8 @@ backend/data/evaluation/reports/
 *.swp
 *.swo
 *~
+
+# Required ArogyaSaathi production document data
+!backend/data/*.pdf
+!backend/data/processed/
+!backend/data/processed/*.jsonl

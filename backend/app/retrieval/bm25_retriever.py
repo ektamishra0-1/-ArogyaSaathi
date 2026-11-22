@@ -114,11 +114,45 @@ class RobustBM25Okapi(BM25Okapi):  # type: ignore[misc]
             self.idf[word] = idf
 
 
+DEFAULT_QUERY_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "what",
+        "how",
+        "many",
+        "much",
+        "is",
+        "are",
+        "the",
+        "for",
+        "at",
+        "under",
+        "a",
+        "an",
+        "of",
+        "in",
+        "and",
+        "to",
+        "has",
+        "had",
+        "have",
+        "my",
+        "me",
+        "since",
+        "been",
+        "with",
+        "iphs",
+        "2022",
+        "guidelines",
+    }
+)
+
+
 class BM25Retriever:
     """Deterministic, offline BM25 keyword retriever for DocumentChunk objects.
 
     Provides safe lexical search over verified public-health guidance chunks with:
     - Unicode NFC Devanagari and English tokenization.
+    - Deterministic query normalization filtering conversational stopwords and framing tokens.
     - Strict verification filtering (unverified/synthetic chunks excluded by default).
     - Complete cross-validation against DocumentRegistry when provided.
     - Stable, deterministic tie-breaking.
@@ -142,6 +176,8 @@ class BM25Retriever:
         k1: float = 1.5,
         b: float = 0.75,
         offline_evaluation_mode: bool = False,
+        normalize_query: bool = True,
+        query_stopwords: frozenset[str] | set[str] | None = None,
     ) -> None:
         """Initialize the BM25 retriever.
 
@@ -157,6 +193,10 @@ class BM25Retriever:
             offline_evaluation_mode: Explicit flag for offline candidate evaluation of
                 verified chunks before production index-store promotion. Requires
                 allow_unverified_dev_chunks=False and enforces all verification checks.
+            normalize_query: Whether to filter conversational stopwords and document-level
+                framing tokens from search queries before scoring (default True).
+            query_stopwords: Optional custom set of stopwords to filter. Defaults to
+                DEFAULT_QUERY_STOPWORDS when normalize_query=True.
 
         Raises:
             TypeError: If input arguments have invalid types.
@@ -180,6 +220,14 @@ class BM25Retriever:
             raise TypeError(
                 f"document_registry must be a DocumentRegistry or None, got {type(document_registry).__name__}."
             )
+        if not isinstance(normalize_query, bool):
+            raise TypeError(
+                f"normalize_query must be a bool, got {type(normalize_query).__name__}."
+            )
+        if query_stopwords is not None and not isinstance(query_stopwords, (set, frozenset)):
+            raise TypeError(
+                f"query_stopwords must be a set or frozenset, got {type(query_stopwords).__name__}."
+            )
         if isinstance(k1, bool) or not isinstance(k1, (int, float)) or k1 < 0.0:
             raise ValueError(f"k1 must be a non-negative number, got {k1}.")
         if isinstance(b, bool) or not isinstance(b, (int, float)) or not (0.0 <= b <= 1.0):
@@ -190,6 +238,10 @@ class BM25Retriever:
         self._offline_evaluation_mode = offline_evaluation_mode
         self._k1 = float(k1)
         self._b = float(b)
+        self._normalize_query = normalize_query
+        self._query_stopwords: frozenset[str] = (
+            frozenset(query_stopwords) if query_stopwords is not None else DEFAULT_QUERY_STOPWORDS
+        )
 
         self._indexed_chunks: list[DocumentChunk] = []
         self._indexed_chunks_by_id: dict[str, DocumentChunk] = {}
@@ -236,6 +288,16 @@ class BM25Retriever:
     def document_registry(self) -> DocumentRegistry | None:
         """Associated DocumentRegistry, if configured."""
         return self._document_registry
+
+    @property
+    def normalize_query(self) -> bool:
+        """Whether query normalization is active."""
+        return self._normalize_query
+
+    @property
+    def query_stopwords(self) -> frozenset[str]:
+        """Stopwords filtered during query normalization."""
+        return self._query_stopwords
 
     def _is_chunk_trusted(self, chunk: DocumentChunk) -> bool:
         """Check whether a chunk satisfies production trust and verification requirements.
@@ -480,6 +542,23 @@ class BM25Retriever:
         query_tokens = tokenize(query)
         if not query_tokens:
             return []
+
+        if self._normalize_query:
+            filtered = [t for t in query_tokens if t not in self._query_stopwords]
+            if filtered:
+                query_tokens = filtered
+            # Plural / singular normalization against corpus vocabulary
+            normalized_tokens: list[str] = []
+            for t in query_tokens:
+                if t in self._vocabulary:
+                    normalized_tokens.append(t)
+                elif t.endswith("es") and len(t) > 4 and t[:-2] in self._vocabulary:
+                    normalized_tokens.append(t[:-2])
+                elif t.endswith("s") and len(t) > 3 and t[:-1] in self._vocabulary:
+                    normalized_tokens.append(t[:-1])
+                else:
+                    normalized_tokens.append(t)
+            query_tokens = normalized_tokens
 
         # If none of the query tokens exist in the corpus vocabulary, return empty
         if not any(token in self._vocabulary for token in query_tokens):

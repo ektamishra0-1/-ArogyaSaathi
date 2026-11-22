@@ -133,7 +133,10 @@ _EMERGENCY_RULES: dict[
         SupportedLanguage.HI: [
             (r"सांस\s+नहीं\s+ले\s+पा\s*(?:रहा|रही|रहे)", "hi_breath_cannot_breathe"),
             (r"सांस\s+(?:नहीं\s+आ\s*रही|रुक\s+रही|बंद\s+हो\s+गई)", "hi_breath_stopped"),
-            (r"सांस\s+लेने\s+में\s+(?:बहुत|भारी|अत्यधिक)\s+तकलीफ", "hi_breath_severe_difficulty"),
+            (
+                r"सांस\s+लेने\s+में\s+(?:बहुत|भारी|अत्यधिक|गंभीर)\s+(?:तकलीफ|कठिनाई)",
+                "hi_breath_severe_difficulty",
+            ),
             (r"दम\s+घुट\s+रहा", "hi_breath_suffocating"),
             (r"गला\s+घुट\s+रहा", "hi_breath_choking"),
             (r"सांस\s+फूल\s+रही\s+है", "hi_breath_acute_dyspnea"),
@@ -315,8 +318,14 @@ _EMERGENCY_RULES: dict[
             (r"\bheart[-\s]+attack\b", "en_chest_heart_attack"),
         ],
         SupportedLanguage.HI: [
-            (r"सीने\s+में\s+(?:तेज|भयानक|असहनीय)\s+दर्द", "hi_chest_severe_pain"),
-            (r"छाती\s+में\s+(?:तेज|भयानक|असहनीय)\s+दर्द", "hi_chest_severe_pain_chhati"),
+            (
+                r"सीने\s+में\s+(?:(?:बहुत|अत्यधिक)\s+)?(?:तेज|भयानक|असहनीय|गंभीर)\s+दर्द",
+                "hi_chest_severe_pain",
+            ),
+            (
+                r"छाती\s+में\s+(?:(?:बहुत|अत्यधिक)\s+)?(?:तेज|भयानक|असहनीय|गंभीर)\s+दर्द",
+                "hi_chest_severe_pain_chhati",
+            ),
             (r"सीने\s+में\s+भारी\s+दबाव", "hi_chest_heavy_pressure"),
             (r"हार्ट[-\s]+अटैक", "hi_chest_heart_attack"),
             # Conservative Romanized Hindi patterns

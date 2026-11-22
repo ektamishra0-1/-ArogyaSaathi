@@ -743,11 +743,13 @@ class TestCommandLineInterface:
         import subprocess
         import sys
 
+        backend_dir = Path(__file__).resolve().parent.parent
         res = subprocess.run(
             [sys.executable, "-m", "app.ingestion.ingestion_pipeline", "--help"],
             capture_output=True,
             text=True,
             check=False,
+            cwd=str(backend_dir),
         )
         assert res.returncode == 0
         assert "ArogyaSaathi Offline Document Ingestion Pipeline" in res.stdout

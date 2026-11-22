@@ -11,6 +11,9 @@ from app.schemas.documents import (
     DocumentRegistry,
     ExtractedPDFPage,
     FacilityTier,
+    GeographicScope,
+    HealthcareDomain,
+    ReviewStatus,
 )
 from app.schemas.evaluation import (
     EvalDataset,
@@ -63,8 +66,10 @@ __all__ = [
     "EvidencePassage",
     "ExtractedPDFPage",
     "FacilityTier",
+    "GeographicScope",
     "GroundedContext",
     "GroundedContextStatus",
+    "HealthcareDomain",
     "HealthcareQueryRequest",
     "HybridSearchResponse",
     "HybridSearchResult",
@@ -77,6 +82,7 @@ __all__ = [
     "ResponseCategory",
     "RetrievalEvaluationReport",
     "RetrievedChunkCitation",
+    "ReviewStatus",
     "SemanticSearchResult",
     "SourceCitation",
     "SufficiencyPolicy",

@@ -1,0 +1,201 @@
+{
+  "dataset_id": "iphs_2022_phc_retrieval_eval_v1",
+  "description": "Grounded retrieval evaluation benchmark for Indian Public Health Standards (IPHS) 2022 Volume-III (HWC-PHC & UPHC). Contains 16 expert-grounded queries across staffing, infrastructure, services, diagnostics, and governance, including 12 answerable questions with verified physical page citations and 4 unanswerable questions testing out-of-scope tertiary care.",
+  "target_document_id": "iphs_2022_phc_uphc",
+  "questions": [
+    {
+      "question_id": "eval_phc_q01_population_norms",
+      "question": "What are the population norms for establishing a Primary Health Centre in plain and hilly/tribal areas?",
+      "is_answerable": true,
+      "expected_pages": [
+        33
+      ],
+      "evidence_explanation": "Physical page 33 (Section 5: Population Norms for HWC-PHC) states that in rural areas a PHC is established for 20,000 population in hilly/tribal/desert areas and 30,000 in plain areas, and an Urban PHC serves 50,000 population.",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_phc_q02_inpatient_beds",
+      "question": "How many inpatient beds are required at a standard Primary Health Centre and a 24x7 PHC under IPHS 2022?",
+      "is_answerable": true,
+      "expected_pages": [
+        46,
+        47
+      ],
+      "evidence_explanation": "Physical pages 46 and 47 (Section 8.1.1.14 In-Patient Ward and Bed Requirement Table) state that a standard PHC has 2 essential and 4 desirable inpatient beds (total 6 beds), while a 24x7 PHC has 6 essential and 4 desirable beds.",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_phc_q03_medical_officer_staffing",
+      "question": "What is the mandatory staffing norm for MBBS Medical Officers at a Primary Health Centre and 24x7 PHC?",
+      "is_answerable": true,
+      "expected_pages": [
+        94
+      ],
+      "evidence_explanation": "Physical page 94 (Annexure 5: Human Resource for Health) specifies 1 essential and 1 desirable MBBS Medical Officer for a PHC, and 2 essential and 1 desirable for a 24x7 PHC ensuring round-the-clock doctor availability.",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "staffing"
+    },
+    {
+      "question_id": "eval_phc_q04_staff_nurses",
+      "question": "How many staff nurses are required for a 24x7 Primary Health Centre under IPHS 2022?",
+      "is_answerable": true,
+      "expected_pages": [
+        94
+      ],
+      "evidence_explanation": "Physical page 94 (Annexure 5: Human Resource for Health) specifies 7 essential staff nurses for a 24x7 PHC (1 in IPD each shift including FP, 1 for Labour Delivery Recovery in each shift, and 1 for OPD including NCD screening).",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "staffing"
+    },
+    {
+      "question_id": "eval_phc_q05_pharmacist_staffing",
+      "question": "What are the staffing norms for a Pharmacist at a Primary Health Centre?",
+      "is_answerable": true,
+      "expected_pages": [
+        94
+      ],
+      "evidence_explanation": "Physical page 94 (Annexure 5: Human Resource for Health) specifies 1 essential allopathy Pharmacist at a PHC, with an additional storekeeper desirable.",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "staffing"
+    },
+    {
+      "question_id": "eval_phc_q06_emergency_hours",
+      "question": "What are the operating hours for emergency services at a standard PHC compared to a 24x7 PHC?",
+      "is_answerable": true,
+      "expected_pages": [
+        65
+      ],
+      "evidence_explanation": "Physical page 65 (Annexure 2: List of Services) states emergency services (triage, resuscitation, stabilization) are provided during OPD hours at standard PHC, and 24/7 round-the-clock at 24x7 PHC.",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "services"
+    },
+    {
+      "question_id": "eval_phc_q07_newborn_care_corner",
+      "question": "What are the infrastructure norms for a Newborn Care Corner (NBCC) in the labour room of a PHC?",
+      "is_answerable": true,
+      "expected_pages": [
+        47
+      ],
+      "evidence_explanation": "Physical page 47 (Section 8.1.1.14 Labour Room Complex) defines Newborn Care Corner as a designated space within the labour room (20-30 sq. ft in size) with a functional radiant warmer easily accessible and managed by a trained nurse.",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_phc_q08_drug_dispensing_counter",
+      "question": "What are the physical space and storage norms for the drug dispensing counter at a PHC?",
+      "is_answerable": true,
+      "expected_pages": [
+        46
+      ],
+      "evidence_explanation": "Physical page 46 (Section 8.1.1.14 Drug Dispensing Counter) mandates minimum 15 sq m space, maximum 5-7 days consumption inventory, separate storage for LASA drugs, and adherence to FIFO and FEFO principles.",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_phc_q09_lab_technician_staffing",
+      "question": "How many Medical Laboratory Technologists or Lab Technicians are required at a PHC and 24x7 PHC?",
+      "is_answerable": true,
+      "expected_pages": [
+        95
+      ],
+      "evidence_explanation": "Physical page 95 (Annexure 5: Human Resource for Health) specifies 1 essential Lab Technician for a standard PHC, and 2 essential plus 1 desirable for a 24x7 PHC.",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "staffing"
+    },
+    {
+      "question_id": "eval_phc_q10_doctor_opd_benchmark",
+      "question": "What is the minimum performance benchmark for outpatient OPD attendance for a Medical Officer at a PHC?",
+      "is_answerable": true,
+      "expected_pages": [
+        51
+      ],
+      "evidence_explanation": "Physical page 51 (Table: Minimum Performance Standards for human resource for health) sets the benchmark for a Medical Officer at 75 OPD patients per day and 10 IPD patients per day.",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "staffing"
+    },
+    {
+      "question_id": "eval_phc_q11_teleconsultation_services",
+      "question": "Are tele-consultation services considered essential or desirable at a Primary Health Centre?",
+      "is_answerable": true,
+      "expected_pages": [
+        65
+      ],
+      "evidence_explanation": "Physical page 65 (Annexure 2: List of Services) categorizes Tele-consultation services as Desirable (D) for standard PHC/UPHC, and Essential (E) for 24x7 PHC and polyclinics.",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "services"
+    },
+    {
+      "question_id": "eval_phc_q12_fire_safety_provisions",
+      "question": "What fire safety norms and NBC 2016 provisions are laid down for PHC disaster management?",
+      "is_answerable": true,
+      "expected_pages": [
+        42,
+        91
+      ],
+      "evidence_explanation": "Physical pages 42 and 91 (Annexure 4: Disaster Management & Preparedness and Section 8.1.1.8 Fire Safety) stipulate fire safety provisions under National Building Code 2016 (sub division C1) to minimize fire emergency hazards and ensure safe egress.",
+      "facility_scope": [
+        "PHC"
+      ],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_phc_q13_tertiary_icu_ventilation",
+      "question": "What are the mechanical ventilator mode settings and ICU sedation titration protocols for tertiary hospital ICUs under IPHS?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable: Volume III governs Primary Health Centres (PHC/UPHC). Tertiary ICU mechanical ventilation management and invasive sedation protocols are outside the primary care scope.",
+      "facility_scope": [],
+      "domain": "unanswerable"
+    },
+    {
+      "question_id": "eval_phc_q14_cardiac_bypass_surgery",
+      "question": "What are the surgical bypass grafting procedures and cardiopulmonary bypass machine requirements for open heart surgery?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable: Open-heart surgery and cardiothoracic bypass machines require super-specialty tertiary surgical facilities not covered under primary health centre standards.",
+      "facility_scope": [],
+      "domain": "unanswerable"
+    },
+    {
+      "question_id": "eval_phc_q15_chemotherapy_oncology_regimen",
+      "question": "What are the intravenous chemotherapy infusion protocols and radiation therapy dosage guidelines for metastatic cancer?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable: Volume III specifies only basic screening and palliative care for cancer; systemic intravenous chemotherapy regimens and radiation therapy are tertiary oncology interventions absent from PHC norms.",
+      "facility_scope": [],
+      "domain": "unanswerable"
+    },
+    {
+      "question_id": "eval_phc_q16_pet_ct_fee_schedule",
+      "question": "What is the commercial tariff and fee schedule for full-body PET-CT scans at private diagnostic centres?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable: IPHS 2022 Volume III sets public healthcare standards for free or subsidized essential diagnostics at primary centres, and does not regulate private commercial imaging pricing or PET-CT fees.",
+      "facility_scope": [],
+      "domain": "unanswerable"
+    }
+  ]
+}

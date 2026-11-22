@@ -242,8 +242,9 @@ class TestManifestLoaderAndIntegrity:
         loader = ManifestLoader()
         registry = loader.load_manifest()
 
-        assert len(registry.documents) == 1
-        iphs_doc = registry.documents[0]
+        assert len(registry.documents) == 8
+        iphs_doc = registry.get_document("iphs_2022_shc_hwc_uhwc")
+        assert iphs_doc is not None
 
         # Verify stable document ID and title preserving Volume-IV
         assert iphs_doc.document_id == "iphs_2022_shc_hwc_uhwc"
@@ -277,6 +278,54 @@ class TestManifestLoaderAndIntegrity:
         )
         assert iphs_doc.authoritative_source_url == expected_url
 
+        # Verify candidate document iphs_2022_phc_uphc
+        phc_doc = registry.get_document("iphs_2022_phc_uphc")
+        assert phc_doc is not None
+        assert phc_doc.document_id == "iphs_2022_phc_uphc"
+        assert "(Volume-III)" in phc_doc.title
+        assert phc_doc.facility_tier_scope == [FacilityTier.PHC]
+        assert phc_doc.is_downloaded is True
+        assert phc_doc.is_verified is True
+        assert phc_doc.is_indexed is False
+        assert phc_doc.is_synthetic_demo is False
+        assert phc_doc.local_relative_path == "iphs_2022_phc_uphc.pdf"
+        assert (
+            phc_doc.expected_sha256
+            == "a214d1bc8daf5fb193e5389a48e36c96591527c78aedb0d48774969ac0895ff5"
+        )
+        assert phc_doc.verification_basis is not None
+        assert "NHSRC" in phc_doc.verification_basis
+        assert (
+            phc_doc.authoritative_source_url
+            == "https://nhsrcindia.org/sites/default/files/PHC%20IPHS_2022_Guideline_pdf.pdf"
+        )
+
+        # Verify candidate document iphs_2022_chc_uchc
+        chc_doc = registry.get_document("iphs_2022_chc_uchc")
+        assert chc_doc is not None
+        assert chc_doc.document_id == "iphs_2022_chc_uchc"
+        assert "(Volume-II)" in chc_doc.title
+        assert chc_doc.facility_tier_scope == [FacilityTier.CHC]
+        assert chc_doc.is_downloaded is True
+        assert chc_doc.is_verified is True
+        assert chc_doc.is_indexed is False
+        assert chc_doc.expected_sha256 == (
+            "c01e503333d18eb6330b382422f287e95382281c0717243db99bd4743c74bb46"
+        )
+
+        # Verify candidate document iphs_2022_sdh_dh
+        sdh_doc = registry.get_document("iphs_2022_sdh_dh")
+        assert sdh_doc is not None
+        assert sdh_doc.document_id == "iphs_2022_sdh_dh"
+        assert "(Volume-I)" in sdh_doc.title
+        assert set(sdh_doc.facility_tier_scope) == {FacilityTier.SDH, FacilityTier.DH}
+        assert sdh_doc.is_downloaded is True
+        assert sdh_doc.is_verified is True
+        assert sdh_doc.is_indexed is False
+        assert sdh_doc.expected_sha256 == (
+            "21274eb1362d583deaa4800560f6ca4e8dd7496cab87f252f06a68b64c5cbbdd"
+        )
+
     def test_registered_iphs_document_integrity(self) -> None:
         """The registered IPHS document exists on disk, matches its expected SHA-256, and is verified."""
         loader = ManifestLoader()
@@ -301,6 +350,166 @@ class TestManifestLoaderAndIntegrity:
         assert inspection.calculated_sha256 == doc.expected_sha256
         assert inspection.calculated_sha256 == (
             "8305677d7a095e8fb270d77d6f09bbd1dfe6b2b1606383ac7a6b0821da86dc54"
+        )
+
+    def test_candidate_phc_document_integrity(self) -> None:
+        """The registered candidate PHC document exists on disk, matches its SHA-256, and is verified."""
+        loader = ManifestLoader()
+        registry = loader.load_manifest()
+        doc = registry.get_document("iphs_2022_phc_uphc")
+        assert doc is not None
+
+        # Assert status invariants: downloaded and verified, not indexed
+        assert doc.is_downloaded is True
+        assert doc.is_verified is True
+        assert doc.is_indexed is False
+        assert doc.is_synthetic_demo is False
+
+        # Assert facility scope is strictly PHC
+        assert doc.facility_tier_scope == [FacilityTier.PHC]
+
+        # Assert physical file inspection
+        inspection = loader.inspect_local_file(doc)
+        assert inspection.is_path_configured is True
+        assert inspection.file_exists is True
+        assert inspection.checksum_status == ChecksumStatus.MATCH
+        assert inspection.calculated_sha256 == doc.expected_sha256
+        assert inspection.calculated_sha256 == (
+            "a214d1bc8daf5fb193e5389a48e36c96591527c78aedb0d48774969ac0895ff5"
+        )
+
+    def test_candidate_chc_document_integrity(self) -> None:
+        """The registered candidate CHC document exists on disk, matches its SHA-256, and is verified."""
+        loader = ManifestLoader()
+        registry = loader.load_manifest()
+        doc = registry.get_document("iphs_2022_chc_uchc")
+        assert doc is not None
+
+        assert doc.is_downloaded is True
+        assert doc.is_verified is True
+        assert doc.is_indexed is False
+        assert doc.is_synthetic_demo is False
+        assert doc.facility_tier_scope == [FacilityTier.CHC]
+
+        inspection = loader.inspect_local_file(doc)
+        assert inspection.is_path_configured is True
+        assert inspection.file_exists is True
+        assert inspection.checksum_status == ChecksumStatus.MATCH
+        assert inspection.calculated_sha256 == doc.expected_sha256
+        assert inspection.calculated_sha256 == (
+            "c01e503333d18eb6330b382422f287e95382281c0717243db99bd4743c74bb46"
+        )
+
+    def test_candidate_sdh_dh_document_integrity(self) -> None:
+        """The registered candidate SDH-DH document exists on disk, matches its SHA-256, and is verified."""
+        loader = ManifestLoader()
+        registry = loader.load_manifest()
+        doc = registry.get_document("iphs_2022_sdh_dh")
+        assert doc is not None
+
+        assert doc.is_downloaded is True
+        assert doc.is_verified is True
+        assert doc.is_indexed is False
+        assert doc.is_synthetic_demo is False
+        assert set(doc.facility_tier_scope) == {FacilityTier.SDH, FacilityTier.DH}
+
+        inspection = loader.inspect_local_file(doc)
+        assert inspection.is_path_configured is True
+        assert inspection.file_exists is True
+        assert inspection.checksum_status == ChecksumStatus.MATCH
+        assert inspection.calculated_sha256 == doc.expected_sha256
+        assert inspection.calculated_sha256 == (
+            "21274eb1362d583deaa4800560f6ca4e8dd7496cab87f252f06a68b64c5cbbdd"
+        )
+
+    def test_registered_pmjay_operational_guidelines_integrity(self) -> None:
+        """The registered PM-JAY operational guidelines document exists on disk, matches its SHA-256, and is verified."""
+        loader = ManifestLoader()
+        registry = loader.load_manifest()
+        doc = registry.get_document("pmjay_operational_guidelines")
+        assert doc is not None
+
+        assert doc.is_downloaded is True
+        assert doc.is_verified is True
+        assert doc.is_indexed is False
+        assert doc.is_synthetic_demo is False
+        assert doc.healthcare_domain == "GOVERNMENT_SCHEMES"
+
+        inspection = loader.inspect_local_file(doc)
+        assert inspection.is_path_configured is True
+        assert inspection.file_exists is True
+        assert inspection.checksum_status == ChecksumStatus.MATCH
+        assert inspection.calculated_sha256 == doc.expected_sha256
+        assert inspection.calculated_sha256 == (
+            "7e4e1baca9bfd856cd25264f39d7fd6e2a34e7324354586d45aa08e1b929ce0a"
+        )
+
+    def test_registered_pmjay_pmam_guidelines_integrity(self) -> None:
+        """The registered PMAM guidelines document exists on disk, matches its SHA-256, and is verified."""
+        loader = ManifestLoader()
+        registry = loader.load_manifest()
+        doc = registry.get_document("pmjay_pmam_guidelines")
+        assert doc is not None
+
+        assert doc.is_downloaded is True
+        assert doc.is_verified is True
+        assert doc.is_indexed is False
+        assert doc.is_synthetic_demo is False
+        assert doc.healthcare_domain == "GOVERNMENT_SCHEMES"
+
+        inspection = loader.inspect_local_file(doc)
+        assert inspection.is_path_configured is True
+        assert inspection.file_exists is True
+        assert inspection.checksum_status == ChecksumStatus.MATCH
+        assert inspection.calculated_sha256 == doc.expected_sha256
+        assert inspection.calculated_sha256 == (
+            "20968cd64ee9b2b0a60e3639ad87e3ca7426ff20232d27f689a73cbff3767f09"
+        )
+
+    def test_registered_mjpjay_integrated_guidelines_integrity(self) -> None:
+        """The registered MJPJAY guidelines document exists on disk, matches its SHA-256, and is verified."""
+        loader = ManifestLoader()
+        registry = loader.load_manifest()
+        doc = registry.get_document("mjpjay_integrated_guidelines")
+        assert doc is not None
+
+        assert doc.is_downloaded is True
+        assert doc.is_verified is True
+        assert doc.is_indexed is False
+        assert doc.is_synthetic_demo is False
+        assert doc.healthcare_domain == "GOVERNMENT_SCHEMES"
+        assert doc.geographic_scope == "MAHARASHTRA"
+
+        inspection = loader.inspect_local_file(doc)
+        assert inspection.is_path_configured is True
+        assert inspection.file_exists is True
+        assert inspection.checksum_status == ChecksumStatus.MATCH
+        assert inspection.calculated_sha256 == doc.expected_sha256
+        assert inspection.calculated_sha256 == (
+            "f2311a3a29ceb646c0472bb330104cbfe92fe24d52f0634373bad4c8c9412f82"
+        )
+
+    def test_registered_mjpjay_gr_2025_integrity(self) -> None:
+        """The registered MJPJAY GR 2025 document exists on disk, matches its SHA-256, and is verified."""
+        loader = ManifestLoader()
+        registry = loader.load_manifest()
+        doc = registry.get_document("mjpjay_gr_2025")
+        assert doc is not None
+
+        assert doc.is_downloaded is True
+        assert doc.is_verified is True
+        assert doc.is_indexed is False
+        assert doc.is_synthetic_demo is False
+        assert doc.healthcare_domain == "GOVERNMENT_SCHEMES"
+        assert doc.geographic_scope == "MAHARASHTRA"
+
+        inspection = loader.inspect_local_file(doc)
+        assert inspection.is_path_configured is True
+        assert inspection.file_exists is True
+        assert inspection.checksum_status == ChecksumStatus.MATCH
+        assert inspection.calculated_sha256 == doc.expected_sha256
+        assert inspection.calculated_sha256 == (
+            "6b15336b916e9ed8c27aa0fc32663e256706c5cf1affa67c2cc2a12a7bb9ddac"
         )
 
     def test_missing_manifest_file_raises_error(self, tmp_path: Path) -> None:

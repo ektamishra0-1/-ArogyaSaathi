@@ -1,0 +1,208 @@
+{
+  "dataset_id": "iphs_2022_chc_retrieval_eval_v1",
+  "description": "Grounded retrieval evaluation benchmark for Indian Public Health Standards (IPHS) 2022 Volume-II (CHC & UCHC). Contains 16 expert-grounded queries across staffing, infrastructure, services, diagnostics, and governance, including 12 answerable questions with verified physical page citations and 4 unanswerable questions testing out-of-scope tertiary care and facility-tier confusion.",
+  "target_document_id": "iphs_2022_chc_uchc",
+  "questions": [
+    {
+      "question_id": "eval_chc_q01_population_norms",
+      "question": "What are the population norms for establishing a Community Health Centre in plain and hilly/tribal areas under IPHS 2022?",
+      "is_answerable": true,
+      "expected_pages": [
+        34
+      ],
+      "evidence_explanation": "Physical page 34 (Section 5: Population Norms for CHCs) states that a Community Health Centre in rural areas is established for 80,000 population in hilly/tribal areas and 1,20,000 population in plain areas.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_chc_q02_urban_chc_norm",
+      "question": "What is the population norm and standard bed capacity for an Urban Community Health Centre (UCHC)?",
+      "is_answerable": true,
+      "expected_pages": [
+        34
+      ],
+      "evidence_explanation": "Physical page 34 (Section 5: Population Norms for CHCs) states that an Urban Community Health Centre (UCHC) is set up as a secondary care referral centre in metro cities with a population of 5 lakh and above, and is a 50-bedded facility.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_chc_q03_fru_vs_non_fru_beds",
+      "question": "How many essential beds are designated for a non-FRU Community Health Centre compared to specialized FRU CHCs?",
+      "is_answerable": true,
+      "expected_pages": [
+        32
+      ],
+      "evidence_explanation": "Physical page 32 (Section 4: Types/Categories of CHC/UCHC) states that Non-FRU CHCs in rural areas will have 30 essential beds, whereas FRU CHCs provide specialized surgical care through specialists.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_chc_q04_blood_storage_unit",
+      "question": "What are the licensing and minimum floor area requirements for a Blood Storage Unit at an FRU Community Health Centre?",
+      "is_answerable": true,
+      "expected_pages": [
+        54
+      ],
+      "evidence_explanation": "Physical page 54 (Section 8.1.2.1: Blood Storage Units) specifies that Blood Storage Units (BSUs) should be licensed and available in FRU-CHCs with a minimum area of 10 square meters.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_chc_q05_block_public_health_unit",
+      "question": "What is the role of a Block Public Health Unit established at a Community Health Centre?",
+      "is_answerable": true,
+      "expected_pages": [
+        33
+      ],
+      "evidence_explanation": "Physical page 33 specifies that all CHCs at block headquarters are developed as Block Public Health Units (BPHU) to strengthen disease surveillance, integrate laboratory services, and promote decentralized public health planning.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_chc_q06_specialist_clinical_services",
+      "question": "What medical specialists are designated to provide clinical care at a First Referral Unit Community Health Centre?",
+      "is_answerable": true,
+      "expected_pages": [
+        32
+      ],
+      "evidence_explanation": "Physical page 32 specifies that FRU CHCs provide specialised care rendered through specialists including physicians, surgeons, obstetricians, paediatricians, and anaesthetists.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "staffing"
+    },
+    {
+      "question_id": "eval_chc_q07_dietary_services",
+      "question": "What dietary service arrangements and food distribution standards are mandated for admitted patients at a CHC?",
+      "is_answerable": true,
+      "expected_pages": [
+        54
+      ],
+      "evidence_explanation": "Physical page 54 (Section 8.1.2.3: Dietary Services) mandates that food should be distributed in prepacked individual plates in covered containers fitted in a trolley, with regular quality checks by a dietician.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "services"
+    },
+    {
+      "question_id": "eval_chc_q08_fire_safety_officer",
+      "question": "What disaster and fire safety arrangements are required at a Community Health Centre?",
+      "is_answerable": true,
+      "expected_pages": [
+        44
+      ],
+      "evidence_explanation": "Physical page 44 (Section 8.1.1.11) states the facility must have an identified nodal officer for ensuring fire safety, alarm systems, fire extinguishment, and evacuation procedures.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_chc_q09_objectives_iphs_chc",
+      "question": "What are the primary objectives of the Indian Public Health Standards for Community Health Centres?",
+      "is_answerable": true,
+      "expected_pages": [
+        31
+      ],
+      "evidence_explanation": "Physical page 31 (Section 3: Objectives of IPHS for CHC/UCHC) states the objectives include defining uniform service benchmarks, specifying minimum assured (Essential) and achievable (Desirable) services, and guiding quality of care.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_chc_q10_mechanized_laundry",
+      "question": "Where should mechanized laundry services be provided in the sub-district healthcare system?",
+      "is_answerable": true,
+      "expected_pages": [
+        54
+      ],
+      "evidence_explanation": "Physical page 54 (Section 8.1.2.2: Mechanized Laundry) specifies that wherever Sub-District Hospitals are not available, FRU CHCs should have mechanised laundry for linen decontamination, washing, drying, and storage.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "services"
+    },
+    {
+      "question_id": "eval_chc_q11_citizens_charter_annexure",
+      "question": "Does IPHS 2022 Volume-II provide a Citizens' Charter for Community Health Centres?",
+      "is_answerable": true,
+      "expected_pages": [
+        78
+      ],
+      "evidence_explanation": "Physical page 78 outlines Annexure 1: Citizens' Charter, displaying institutional commitments, service standards, and patient entitlements at Community Health Centres.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_chc_q12_water_supply_fitments",
+      "question": "What are the water closet fitment requirements for indoor patient wards at a CHC under IPHS 2022?",
+      "is_answerable": true,
+      "expected_pages": [
+        45
+      ],
+      "evidence_explanation": "Physical page 45 (Table: Water supply requirements at CHC/UCHC) specifies one water closet for every 6 beds in indoor patients' wards.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_chc_q13_organ_transplant_unanswerable",
+      "question": "What are the surgical protocols and ICU ventilator settings for cadaveric liver transplantation at a Community Health Centre?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable. Community Health Centres provide secondary primary/first referral surgical and obstetric care. Organ transplantation is an advanced quaternary service outside the IPHS CHC scope.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "clinical"
+    },
+    {
+      "question_id": "eval_chc_q14_radiation_therapy_unanswerable",
+      "question": "What linear accelerator radiation therapy dosage is prescribed for brain tumors at a CHC?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable. Radiotherapy with linear accelerators is a specialized tertiary cancer oncology service not available at the Community Health Centre level.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "clinical"
+    },
+    {
+      "question_id": "eval_chc_q15_subcentre_anm_confusion",
+      "question": "How many Auxiliary Nurse Midwives are stationed at an outreach Sub-Health Centre under the CHC volume?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable / facility-tier confusion. Sub-Health Centre staffing is governed by IPHS Volume-IV, not Volume-II (CHC). CHCs house staff nurses, physicians, and specialists.",
+      "facility_scope": [
+        "SHC_HWC"
+      ],
+      "domain": "staffing"
+    },
+    {
+      "question_id": "eval_chc_q16_corrupted_floorplan_query",
+      "question": "What are the exact architectural CAD coordinates and wall dimensions for the CHC pantry room?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable. Architectural CAD floor plans in Annexure 4 contain spatial dimensions that are excluded from patient-facing retrieval.",
+      "facility_scope": [
+        "CHC"
+      ],
+      "domain": "infrastructure"
+    }
+  ]
+}
+

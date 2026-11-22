@@ -1,0 +1,214 @@
+{
+  "dataset_id": "iphs_2022_sdh_dh_retrieval_eval_v1",
+  "description": "Grounded retrieval evaluation benchmark for Indian Public Health Standards (IPHS) 2022 Volume-I (Sub-District Hospitals & District Hospitals). Contains 16 expert-grounded queries across staffing, infrastructure, services, diagnostics, and governance, including 12 answerable questions with verified physical page citations and 4 unanswerable questions testing out-of-scope quaternary procedures and facility-tier confusion.",
+  "target_document_id": "iphs_2022_sdh_dh",
+  "questions": [
+    {
+      "question_id": "eval_sdh_dh_q01_population_bed_norms",
+      "question": "What is the recommended hospital bed ratio per population under the National Health Policy 2017 referenced in IPHS 2022 Volume-I?",
+      "is_answerable": true,
+      "expected_pages": [
+        36
+      ],
+      "evidence_explanation": "Physical page 36 (Section 4: Population Norms for SDH & DH) states that the National Health Policy 2017 recommends two beds per 1000 population as a desirable target, while one bed per 1000 population is essential.",
+      "facility_scope": [
+        "SDH",
+        "DH"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_sdh_dh_q02_district_bed_allocation",
+      "question": "How many total hospital beds are estimated for a normative district with a population of 20 lakh under IPHS 2022?",
+      "is_answerable": true,
+      "expected_pages": [
+        36
+      ],
+      "evidence_explanation": "Physical page 36 states that for a normative district of 20 lakh population, this translates to about 2,000 in-patient hospital beds as essential and up to 4,000 beds as desirable.",
+      "facility_scope": [
+        "DH"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_sdh_dh_q03_sdh_establishment_norms",
+      "question": "When does a district require a Sub-District Hospital (SDH) based on district population thresholds?",
+      "is_answerable": true,
+      "expected_pages": [
+        37
+      ],
+      "evidence_explanation": "Physical page 37 specifies that districts with less than 5 lakh population with a functional DH do not need an SDH. Districts between 5-10 lakh can have one SDH, and thereafter one SDH for every additional 5 lakh population.",
+      "facility_scope": [
+        "SDH"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_sdh_dh_q04_emergency_triage_zones",
+      "question": "What four clinical triage management zones are required in the Emergency Department of a District Hospital?",
+      "is_answerable": true,
+      "expected_pages": [
+        57,
+        58
+      ],
+      "evidence_explanation": "Physical pages 57 and 58 describe the emergency department layout with dedicated triage zones: Red/Immediate (Resuscitation), Yellow/Urgent (Stabilization), Green/Non-Urgent, and Black/Dead.",
+      "facility_scope": [
+        "DH"
+      ],
+      "domain": "services"
+    },
+    {
+      "question_id": "eval_sdh_dh_q05_emergency_entryway",
+      "question": "How should the entrance to the emergency wing of a District Hospital be designed relative to the outpatient department?",
+      "is_answerable": true,
+      "expected_pages": [
+        57
+      ],
+      "evidence_explanation": "Physical page 57 specifies that the emergency wing should preferably have a distinct entry independent of the main OPD entry so minimum time is lost in attending to resuscitation cases.",
+      "facility_scope": [
+        "DH"
+      ],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_sdh_dh_q06_imaging_radiation_safety",
+      "question": "What structural shielding and personal radiation protection equipment are mandated for X-ray and imaging rooms at District Hospitals?",
+      "is_answerable": true,
+      "expected_pages": [
+        56
+      ],
+      "evidence_explanation": "Physical page 56 mandates structural shielding for walls, doors, ceilings, and floors, alongside personal protection devices including lead aprons, thyroid shields, goggles, and TLD badges.",
+      "facility_scope": [
+        "SDH",
+        "DH"
+      ],
+      "domain": "infrastructure"
+    },
+    {
+      "question_id": "eval_sdh_dh_q07_pharmacy_dispensing_counters",
+      "question": "What is the recommended size and storage arrangement for pharmacy dispensing counters at a District Hospital?",
+      "is_answerable": true,
+      "expected_pages": [
+        56
+      ],
+      "evidence_explanation": "Physical page 56 specifies that each pharmacy dispensing counter should have a minimum space of 15-20 square meters with dedicated separate storage for temperature-sensitive and narcotic drugs.",
+      "facility_scope": [
+        "DH"
+      ],
+      "domain": "services"
+    },
+    {
+      "question_id": "eval_sdh_dh_q08_patient_amenities_waiting_area",
+      "question": "What essential and desirable patient amenities are specified for waiting areas in secondary care hospitals?",
+      "is_answerable": true,
+      "expected_pages": [
+        52
+      ],
+      "evidence_explanation": "Physical page 52 specifies essential amenities including fans, clean drinking water, clean gender-sensitive toilets, and accessible pathways for mobility devices like wheelchairs.",
+      "facility_scope": [
+        "SDH",
+        "DH"
+      ],
+      "domain": "services"
+    },
+    {
+      "question_id": "eval_sdh_dh_q09_three_tier_delivery_structure",
+      "question": "How does IPHS 2022 Volume-I describe the public healthcare delivery system structure in India?",
+      "is_answerable": true,
+      "expected_pages": [
+        32
+      ],
+      "evidence_explanation": "Physical page 32 (Section 2: Introduction) states that public healthcare delivery in India follows a three-tier structure of primary, secondary, and tertiary care across rural and urban areas.",
+      "facility_scope": [
+        "SDH",
+        "DH"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_sdh_dh_q10_emergency_burn_unit",
+      "question": "What unit must every District Hospital have for managing burn and polytrauma cases under IPHS 2022?",
+      "is_answerable": true,
+      "expected_pages": [
+        56
+      ],
+      "evidence_explanation": "Physical page 56 specifies that every District Hospital should have a separate burn unit to meet the emergency needs of accidental, burn, and trauma cases.",
+      "facility_scope": [
+        "DH"
+      ],
+      "domain": "services"
+    },
+    {
+      "question_id": "eval_sdh_dh_q11_drug_storage_fefo_principle",
+      "question": "What drug inventory management principles must be observed in the hospital pharmacy?",
+      "is_answerable": true,
+      "expected_pages": [
+        56
+      ],
+      "evidence_explanation": "Physical page 56 specifies computerised inventory tracking observing the First Expiry First Out (FEFO) principle, checking of pilferage, and date monitoring.",
+      "facility_scope": [
+        "SDH",
+        "DH"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_sdh_dh_q12_emergency_nodal_officer",
+      "question": "Who is responsible for ensuring disaster preparedness and buffer stock replenishment in the hospital casualty wing?",
+      "is_answerable": true,
+      "expected_pages": [
+        58
+      ],
+      "evidence_explanation": "Physical page 58 states that the hospital must designate a nodal officer, preferably the casualty/emergency in-charge, to ensure buffer stocks, mock drills, and equipment functionality.",
+      "facility_scope": [
+        "DH"
+      ],
+      "domain": "governance"
+    },
+    {
+      "question_id": "eval_sdh_dh_q13_heart_lung_transplant_unanswerable",
+      "question": "What are the surgical bypass protocols and ECMO cannulation guidelines for combined heart-lung transplantation at a District Hospital?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable. Heart-lung transplantation is an advanced quaternary cardiothoracic surgical procedure not performed at District Hospitals and not covered in IPHS Volume-I.",
+      "facility_scope": [
+        "DH"
+      ],
+      "domain": "clinical"
+    },
+    {
+      "question_id": "eval_sdh_dh_q14_proton_beam_unanswerable",
+      "question": "What is the proton beam cyclotron calibration protocol for pediatric medulloblastoma at a Sub-District Hospital?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable. Proton beam radiotherapy is a hyper-specialized national research institute modality not present in public Sub-District Hospital guidelines.",
+      "facility_scope": [
+        "SDH"
+      ],
+      "domain": "clinical"
+    },
+    {
+      "question_id": "eval_sdh_dh_q15_subcentre_asha_confusion",
+      "question": "What is the kit bag contents for an ASHA worker visiting a rural household under the District Hospital volume?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable / facility-tier confusion. ASHA kit bags and community outreach equipment are governed by Sub-Health Centre guidelines (Volume-IV), not Volume-I (SDH/DH).",
+      "facility_scope": [
+        "SHC_HWC"
+      ],
+      "domain": "staffing"
+    },
+    {
+      "question_id": "eval_sdh_dh_q16_corrupted_cad_dimension_query",
+      "question": "What are the exact civil engineering drawing plinth coordinates for the SDH morgue cold room?",
+      "is_answerable": false,
+      "expected_pages": [],
+      "evidence_explanation": "Unanswerable. Architectural CAD floor plans in the annexure contain spatial drafting measurements that are excluded from patient-facing retrieval.",
+      "facility_scope": [
+        "SDH"
+      ],
+      "domain": "infrastructure"
+    }
+  ]
+}
+

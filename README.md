@@ -97,3 +97,5 @@ Development is organized into phased milestones documented in [docs/implementati
 
 ### Mock Provider First
 The project operates by default with `LLM_PROVIDER=mock`, allowing the full retrieval, emergency detection, schema validation, and citation pipeline to be tested deterministically without internet connectivity or third-party API keys.
+
+
