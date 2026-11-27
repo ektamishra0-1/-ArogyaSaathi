@@ -1,0 +1,23 @@
+# Git and environment
+.git
+.gitignore
+.env
+.env.*
+
+# Python caches and virtual environments
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.coverage
+htmlcov
+.ruff_cache
+.mypy_cache
+
+# Node / Frontend (hosted on Vercel)
+frontend/node_modules
+frontend/.venv
+
+# Documentation and evaluation reports
+submission_evidence
