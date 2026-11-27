@@ -284,6 +284,7 @@ class GeminiProvider(LLMProvider):
             return genai.Client(
                 api_key=api_key,
                 http_options={
+                    "api_version": "v1beta",
                     "timeout": int(self._timeout_seconds * 1000),
                     "retry_options": {"attempts": 1},
                 },

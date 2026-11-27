@@ -56,6 +56,7 @@ from app.synthesis.llm_provider import (
     MockLLMProvider,
     MockProviderError,
 )
+from app.synthesis.offline_navigator import VerifiedOfflineNavigatorProvider
 from app.synthesis.prompts import (
     DEFAULT_BASELINE_SYSTEM_INSTRUCTIONS,
     DEFAULT_FEW_SHOT_EXEMPLARS,
@@ -131,6 +132,7 @@ __all__ = [
     "StrategyAggregateMetrics",
     "SynthesisEvaluator",
     "SyntheticTestPassage",
+    "VerifiedOfflineNavigatorProvider",
     "build_grounded_context",
     "build_paired_context_for_case",
     "check_abstention_indicators",

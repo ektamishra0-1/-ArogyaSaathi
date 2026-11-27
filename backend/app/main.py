@@ -10,6 +10,7 @@ to provide:
 """
 
 import logging
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, Request, status
@@ -17,6 +18,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import __version__
@@ -66,6 +68,7 @@ class RootMetadataResponse(BaseModel):
     version: str = __version__
     docs_url: str = "/docs"
     health_url: str = "/api/v1/health"
+    ui_url: str = "/ui"
 
 
 # ==============================================================================
@@ -205,9 +208,13 @@ def create_app(
 
         provider_name = "mock"
         env_mode = "offline"
-        if type(nav_service.provider).__name__ == "GeminiProvider":
+        prov_type = type(nav_service.provider).__name__
+        if prov_type == "GeminiProvider":
             provider_name = "gemini"
             env_mode = "live"
+        else:
+            provider_name = "mock"
+            env_mode = "offline"
 
         return HealthStatusResponse(
             status="healthy",
@@ -242,6 +249,14 @@ def create_app(
         """Process a healthcare navigation request and return a structured ArogyaResponse."""
         response = nav_service.navigate(request)
         return response
+
+    # 5. Static Frontend Serving (when frontend/dist exists)
+    frontend_dist = (Path(__file__).resolve().parent.parent.parent / "frontend" / "dist").resolve()
+    if frontend_dist.is_dir():
+        app.mount("/ui", StaticFiles(directory=str(frontend_dist), html=True), name="frontend-ui")
+        assets_dir = frontend_dist / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
 
     return app
 

@@ -8,12 +8,14 @@ Defines Pydantic v2 models for:
 - Structured grounded context objects ready for prompt injection-isolated synthesis
 """
 
+from __future__ import annotations
+
 from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.safety.emergency_detector import EmergencyDetectionResult
+from app.safety.emergency_detector import EmergencyDetectionResult  # noqa: TC001
 from app.schemas.requests import SupportedLanguage
 from app.schemas.retrieval import (
     BM25SearchResult,
@@ -136,7 +138,7 @@ class EvidencePassage(BaseModel):
         cls,
         result: BM25SearchResult | SemanticSearchResult | HybridSearchResult,
         retrieval_method: str | None = None,
-    ) -> "EvidencePassage":
+    ) -> EvidencePassage:
         """Construct an EvidencePassage from a search result, verifying provenance flags."""
         chunk = result.chunk
         if not chunk.is_official_document:
@@ -310,7 +312,7 @@ class GroundedContext(BaseModel):
         return self.status == GroundedContextStatus.EMERGENCY
 
     @model_validator(mode="after")
-    def validate_safety_invariants(self) -> "GroundedContext":
+    def validate_safety_invariants(self) -> GroundedContext:
         """Enforce strict safety invariants across status, passages, and emergency handling."""
         if self.status == GroundedContextStatus.EMERGENCY:
             if self.passages:

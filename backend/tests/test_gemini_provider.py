@@ -449,7 +449,13 @@ class TestGeminiConfigMapping:
             assert cfg.stop_sequences == ["###", "User:"]
             assert cfg.seed == 42
 
-    def test_dictionary_fallback_config_builder(self) -> None:
+    def test_dictionary_fallback_config_builder(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import google.genai.types
+        monkeypatch.setattr(
+            google.genai.types,
+            "GenerateContentConfig",
+            MagicMock(side_effect=RuntimeError("Simulated types unavailable")),
+        )
         provider = GeminiProvider(timeout_seconds=30.0)
         config = GenerationConfig(
             model="gemini-3.8-flash",
@@ -996,7 +1002,7 @@ class TestGeminiRetriesAndTimeouts:
         assert client is fake_client_instance
         fake_genai.Client.assert_called_once_with(
             api_key="AIzaSyTestKeyForInitialization",
-            http_options={"timeout": 25000, "retry_options": {"attempts": 1}},
+            http_options={"api_version": "v1beta", "timeout": 25000, "retry_options": {"attempts": 1}},
         )
 
     def test_effective_retry_configuration_passed_to_generate_content(self) -> None:
@@ -1010,8 +1016,17 @@ class TestGeminiRetriesAndTimeouts:
         client.models.generate_content.assert_called_once()
         _, kwargs = client.models.generate_content.call_args
         cfg = kwargs["config"]
-        assert cfg["http_options"]["timeout"] == 18000
-        assert cfg["http_options"]["retry_options"] == {"attempts": 1}
+        if isinstance(cfg, dict):
+            assert cfg["http_options"]["timeout"] == 18000
+            assert cfg["http_options"]["retry_options"] == {"attempts": 1}
+        else:
+            assert cfg.http_options.timeout == 18000
+            attempts = (
+                cfg.http_options.retry_options.attempts
+                if hasattr(cfg.http_options.retry_options, "attempts")
+                else cfg.http_options.retry_options["attempts"]
+            )
+            assert attempts == 1
 
     def test_permanent_safety_error_in_dispatch_fails_fast_without_retrying(self) -> None:
         client = MagicMock()

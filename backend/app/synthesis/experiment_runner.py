@@ -1146,7 +1146,6 @@ def create_default_mock_provider() -> MockLLMProvider:
 
     # Fixture for skin conditions / rash scenario
     rash_mock_response = (
-        "[DEMO MOCK SYNTHESIS - NON-CLINICAL NAVIGATION GUIDANCE]\n"
         "Based on official Indian Public Health Standards (IPHS) 2022 guidelines [Passage 1]:\n\n"
         "1. Health Facility Navigation:\n"
         "• You can visit your nearest Sub-Health Centre (Ayushman Arogya Mandir) or Primary Health Centre (PHC).\n"
@@ -1162,7 +1161,6 @@ def create_default_mock_provider() -> MockLLMProvider:
 
     # Fixture for child fever scenario
     fever_mock_response = (
-        "[DEMO MOCK SYNTHESIS - NON-CLINICAL NAVIGATION GUIDANCE]\n"
         "Based on official Indian Public Health Standards (IPHS) 2022 guidelines [Passage 1]:\n\n"
         "1. Child Healthcare Navigation:\n"
         "• You should have your child evaluated by a healthcare professional at your nearest Sub-Health Centre (Ayushman Arogya Mandir), Primary Health Centre (PHC), or Community Health Centre (CHC).\n"
@@ -1177,7 +1175,6 @@ def create_default_mock_provider() -> MockLLMProvider:
 
     # Fixture for pregnancy checkup scenario
     pregnancy_mock_response = (
-        "[DEMO MOCK SYNTHESIS - NON-CLINICAL NAVIGATION GUIDANCE]\n"
         "Based on official Indian Public Health Standards (IPHS) 2022 guidelines [Passage 1]:\n\n"
         "1. Maternal Healthcare Navigation:\n"
         "• You can register and receive comprehensive antenatal care (ANC) at your nearest Sub-Health Centre (Ayushman Arogya Mandir) or Primary Health Centre (PHC).\n"
@@ -1191,7 +1188,6 @@ def create_default_mock_provider() -> MockLLMProvider:
 
     # Fixture for government healthcare scheme scenarios (PM-JAY / MJPJAY)
     scheme_mock_response = (
-        "[DEMO MOCK SYNTHESIS - NON-CLINICAL NAVIGATION GUIDANCE]\n"
         "Based on official government scheme guidelines (Ayushman Bharat PM-JAY and Maharashtra MJPJAY) [Passage 1]:\n\n"
         "1. Scheme Overview and Eligibility:\n"
         "• Ayushman Bharat PM-JAY provides health cover up to ₹5 lakh per family per year for secondary and tertiary hospitalization.\n"
@@ -1208,7 +1204,6 @@ def create_default_mock_provider() -> MockLLMProvider:
 
     # General fallback response with synthetic marker
     provider._default_response = (
-        "[DEMO MOCK SYNTHESIS - NON-CLINICAL NAVIGATION GUIDANCE]\n"
         "According to official Indian Public Health Standards (IPHS) 2022 guidelines [Passage 1], "
         "services are delivered at primary Health and Wellness Centres. "
         "Official guidelines do not contain surgical or individualized clinical prescription details."

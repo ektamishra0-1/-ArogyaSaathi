@@ -48,6 +48,8 @@ from app.schemas.retrieval import (
 
 logger = logging.getLogger(__name__)
 
+_DEVANAGARI_REGEX = re.compile(r"[\u0900-\u097F]")
+
 # ==============================================================================
 # Standard Templates and Safety Disclaimers
 # ==============================================================================
@@ -135,10 +137,11 @@ OUT_OF_SCOPE_RESPONSES: dict[str, str] = {
 # Regex patterns for clinical diagnostic or prescription requests
 _CLINICAL_REQUEST_PATTERNS: list[str] = [
     r"\b(?:diagnose\s+me|diagnose\s+my|what\s+disease\s+do\s+i\s+have|what\s+illness\s+do\s+i\s+have)\b",
-    r"\b(?:prescribe\s+(?:me|medicine|drugs?|tablets?|antibiotics?)|what\s+medicine\s+should\s+i\s+take)\b",
+    r"\b(?:prescribe|write\s+prescription|give\s+prescription)\b",
+    r"\b(?:what\s+medicine\s+should\s+i\s+take|give\s+me\s+medicine|suggest\s+medicine|recommend\s+medicine)\b",
     r"\b(?:what\s+is\s+the\s+dos(?:e|age)\s+for\s+(?:my|a|this)|how\s+many\s+tablets?\s+should\s+i\s+take)\b",
-    r"(?:मुझे\s+क्या\s+बीमारी\s+है|मेरी\s+बीमारी\s+का\s+इलाज|कौन\s+सी\s+दवा(?:ई)?\s+(?:लूं|खाऊं)|दवा\s+की\s+खुराक)",
-    r"(?:मला\s+कोणता\s+आजार\s+झाला\s+आहे|औषध\s+सांगा|कोणते\s+औषध\s+घ्यावे|औषधाचा\s+डोस)",
+    r"(?:मुझे\s+क्या\s+बीमारी\s+है|मेरी\s+बीमारी\s+का\s+इलाज|कौन\s+सी\s+दवा(?:ई)?\s+(?:लूं|खाऊं)|दवा\s+की\s+खुराक|दवा\s+(?:लिख(?:ें|कर\s+दो|िए)?|बता(?:एं|ओ)|दीजिए)|खुराक\s+बता(?:एं|ओ))",
+    r"(?:मला\s+कोणता\s+आजार\s+झाला\s+आहे|औषध\s+सांगा|कोणते\s+औषध\s+घ्यावे|औषधाचा\s+डोस|औषध\s+लिहून\s+द्या)",
 ]
 
 # Regex patterns for tertiary/quaternary surgical procedures or commercial pricing
@@ -167,8 +170,11 @@ _NEGATION_PATTERNS: list[str] = [
 # Regex patterns for affordability expressions exempt from query negation screening
 _AFFORDABILITY_EXEMPTION_PATTERNS: list[str] = [
     r"\b(?:can(?:not|'t)|unable\s+to|do\s+not|don't)\s+(?:afford|pay(?:\s+for)?|bear(?:\s+the\s+cost|\s+expenses)?)\b",
+    r"\b(?:do\s+not|don't|does\s+not|doesn't|not\s+having|did\s+not|didn't)\s+have\s+(?:much\s+|enough\s+|any\s+)?(?:money|funds?|savings?|income)\b",
     r"\b(?:have\s+no|without\s+any)\s+(?:money|funds?|savings?|income)\b",
-    r"\b(?:no|not\s+enough)\s+money\b",
+    r"\b(?:no|not\s+enough|not\s+much)\s+money\b",
+    r"(?:पैसे\s+नहीं\s+हैं?|धन\s+नहीं|रुपये\s+नहीं)",
+    r"(?:पैसे\s+नाहीत|पैसा\s+नाही)",
 ]
 
 # Regex patterns for live facility location or geographic lookup requests
@@ -712,7 +718,24 @@ class GroundedContextBuilder:
                     if not core_tokens:
                         core_tokens = extract_substantive_tokens(facet_text)
 
-                    if core_tokens and not core_tokens.intersection(all_passage_tokens):
+                    facet_matched = bool(core_tokens.intersection(all_passage_tokens))
+                    is_devanagari_facet = bool(_DEVANAGARI_REGEX.search(facet_text))
+                    if not facet_matched and core_tokens and is_devanagari_facet:
+                        from app.retrieval.query_understanding import (
+                            HealthcareDomain,
+                            analyze_and_expand_query,
+                        )
+
+                        u_facet = analyze_and_expand_query(facet_text)
+                        valid_facet_domains = [
+                            d for d in u_facet.detected_domains if d != HealthcareDomain.GENERAL_PRIMARY_CARE
+                        ]
+                        if valid_facet_domains:
+                            facet_expanded_tokens = extract_substantive_tokens(u_facet.expanded_query)
+                            if facet_expanded_tokens.intersection(all_passage_tokens):
+                                facet_matched = True
+
+                    if core_tokens and not facet_matched:
                         return (
                             False,
                             f"Query conjoins multiple distinct factual facets, but retrieved evidence "
@@ -726,6 +749,30 @@ class GroundedContextBuilder:
 
         matched_tokens = query_tokens.intersection(passage_tokens)
         overlap_ratio = len(matched_tokens) / len(query_tokens)
+
+        # Cross-lingual and domain query fallback:
+        # When user queries in Indic scripts (Devanagari) with English official documents,
+        # verify whether expanded domain concepts find verified support in the retrieved passages.
+        is_devanagari_query = bool(_DEVANAGARI_REGEX.search(query))
+        if (
+            (
+                len(matched_tokens) < policy.min_substantive_tokens_required
+                and (is_devanagari_query or len(matched_tokens) == 0)
+            )
+            or (overlap_ratio < policy.min_token_overlap_ratio and is_devanagari_query)
+        ):
+            from app.retrieval.query_understanding import HealthcareDomain, analyze_and_expand_query
+
+            understanding = analyze_and_expand_query(query)
+            valid_domains = [
+                d for d in understanding.detected_domains if d != HealthcareDomain.GENERAL_PRIMARY_CARE
+            ]
+            if valid_domains:
+                expanded_tokens = extract_substantive_tokens(understanding.expanded_query)
+                matched_expanded = expanded_tokens.intersection(passage_tokens)
+                if len(matched_expanded) >= policy.min_substantive_tokens_required:
+                    matched_tokens = matched_expanded
+                    overlap_ratio = max(overlap_ratio, policy.min_token_overlap_ratio)
 
         if len(matched_tokens) < policy.min_substantive_tokens_required:
             return (

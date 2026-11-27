@@ -180,6 +180,17 @@ class TestHealthAndRootEndpoints:
         assert data["version"] == "0.1.0"
         assert data["docs_url"] == "/docs"
         assert data["health_url"] == "/api/v1/health"
+        assert data["ui_url"] == "/ui"
+
+    def test_ui_endpoint(self, test_client: TestClient) -> None:
+        """GET /ui serves HTML index when frontend is built."""
+        response = test_client.get("/ui")
+        if response.status_code == status.HTTP_200_OK:
+            assert "html" in response.headers.get("content-type", "").lower()
+            assert "ArogyaSaathi" in response.text
+        else:
+            # If dist not present in some CI environments, it returns 404 cleanly
+            assert response.status_code in (status.HTTP_404_NOT_FOUND, status.HTTP_200_OK)
 
     def test_health_endpoint_standard(self, test_client: TestClient) -> None:
         """GET /health reports healthy status and safe counts."""

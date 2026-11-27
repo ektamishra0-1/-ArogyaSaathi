@@ -61,7 +61,6 @@ from app.synthesis.context_builder import (
     EMERGENCY_STATIC_RESPONSES,
     GroundedContextBuilder,
 )
-from app.synthesis.experiment_runner import create_default_mock_provider
 from app.synthesis.llm_provider import GenerationConfig, LLMProvider
 from app.synthesis.prompts import ImprovedPromptStrategy, PromptStrategy
 from app.synthesis.providers.gemini import sanitize_error_message
@@ -128,6 +127,51 @@ FALLBACK_ERROR_RESPONSES: dict[str, str] = {
         "कृपया नंतर पुन्हा प्रयत्न करा किंवा पात्र डॉक्टरांचा सल्ला घ्या."
     ),
 }
+
+GREETING_RESPONSES: dict[str, str] = {
+    "en": (
+        "Hello! I am ArogyaSaathi, your educational public healthcare navigation assistant for Maharashtra and India.\n\n"
+        "I can help you navigate:\n"
+        "• Public Healthcare Facilities: Finding Sub-Health Centres (Ayushman Arogya Mandir), Primary Health Centres (PHC), Community Health Centres (CHC), and District Hospitals\n"
+        "• Maternal & Child Health: Antenatal care (ANC) registration, MCP cards, routine immunizations, and nutrition supplements\n"
+        "• Government Health Schemes: Cashless hospital coverage under Ayushman Bharat (PM-JAY) and Maharashtra Mahatma Jyotirao Phule Jan Arogya Yojana (MJPJAY 2.0)\n"
+        "• Affordable Medicines: Generic medicines via Pradhan Mantri Jan Aushadhi Kendras (PMBJP)\n\n"
+        "Please describe your healthcare concern or question, and I will guide you on the appropriate facilities and government services available.\n\n"
+        "(Note: ArogyaSaathi is an educational navigation assistant and does not provide clinical diagnosis or prescriptions. For medical emergencies, call 112 or 108 immediately.)"
+    ),
+    "hi": (
+        "नमस्ते! मैं आरोग्यसाथी (ArogyaSaathi) हूँ, महाराष्ट्र और भारत के लिए आपका शैक्षिक सार्वजनिक स्वास्थ्य नेविगेशन सहायक।\n\n"
+        "मैं आपकी इन विषयों में सहायता कर सकता हूँ:\n"
+        "• सरकारी स्वास्थ्य केंद्र: उप-स्वास्थ्य केंद्र (आयुष्मान आरोग्य मंदिर), प्राथमिक स्वास्थ्य केंद्र (PHC), सामुदायिक स्वास्थ्य केंद्र (CHC), और जिला अस्पताल\n"
+        "• मातृ एवं शिशु स्वास्थ्य: गर्भावस्था पंजीकरण (ANC), एमसीपी कार्ड, नियमित टीकाकरण और पोषण सहायता\n"
+        "• सरकारी स्वास्थ्य योजनाएं: आयुष्मान भारत (PM-JAY) और महाराष्ट्र महात्मा ज्योतिराव फुले जन आरोग्य योजना (MJPJAY 2.0) के तहत ₹5 लाख तक का कैशलेस उपचार\n"
+        "• सस्ती दवाएं: प्रधानमंत्री भारतीय जन औषधि परियोजना (PMBJP) के तहत सस्ती जेनेरिक दवाएं\n\n"
+        "कृपया अपनी स्वास्थ्य समस्या या प्रश्न बताएं, ताकि मैं आपको उपयुक्त सरकारी सुविधा और दिशा-निर्देशों की जानकारी दे सकूं।\n\n"
+        "(ध्यान दें: आरोग्यसाथी केवल शैक्षिक नेविगेशन मार्गदर्शन देता है, चिकित्सीय निदान या पर्ची नहीं। आपातकालीन स्थिति में तुरंत 112 या 108 पर कॉल करें।)"
+    ),
+    "mr": (
+        "नमस्कार! मी आरोग्यसाथी (ArogyaSaathi) आहे, महाराष्ट्र व भारतासाठी आपला शैक्षणिक सार्वजनिक आरोग्य मार्गदर्शन सहाय्यक.\n\n"
+        "मी तुम्हाला खालील सेवांविषयी माहिती व मार्गदर्शन देऊ शकतो:\n"
+        "• शासकीय आरोग्य संस्था: उप-आरॉग्य केंद्र (आयुष्मान आरोग्य मंदिर), प्राथमिक आरोग्य केंद्र (PHC), ग्रामीण रुग्णालय (CHC), आणि जिल्हा रुग्णालय\n"
+        "• माता व बाल संगोपन: गरोदरपण नोंदणी (ANC), माता व बाल संरक्षण (MCP) कार्ड, नियमित लसीकरण आणि पोषण आहार\n"
+        "• शासकीय आरोग्य योजना: आयुष्मान भारत (PM-JAY) आणि महात्मा ज्योतिराव फुले जन आरोग्य योजना (MJPJAY 2.0) अंतर्गत ₹5 लाख पर्यंत मोफत/कॅशलेस उपचार\n"
+        "• स्वस्त औषधे: प्रधानमंत्री जन औषधी केंद्रांमधून माफक दरातील जेनेरिक औषधे\n\n"
+        "कृपया आपली आरोग्यविषयक अडचण किंवा प्रश्न सांगा, जेणेकरून मी आपल्याला योग्य शासकीय आरोग्य केंद्राची व योजनांची माहिती देऊ शकेन.\n\n"
+        "(टीप: आरोग्यसाथी हे केवळ शैक्षणिक मार्गदर्शन आहे, वैद्यकीय तपासणी किंवा औषधोपचार नाही. आणीबाणीच्या प्रसंगी त्वरित 112 किंवा 108 वर संपर्क साधा.)"
+    ),
+}
+
+_GREETING_REGEX = re.compile(
+    r"^(?:"
+    r"(?:hi|hello|hey|hiya|howdy|hola|greetings)(?:\s+(?:there|arogya(?:saathi|\s+saathi)?|team|bot|assistant|friend))?|"
+    r"good\s+(?:morning|afternoon|evening|day)|"
+    r"namaste|namaskar|pranam|"
+    r"नमस्ते|नमस्कार|प्रणाम|हाय|हॅलो|हेलो|"
+    r"who\s+are\s+you|what\s+can\s+you\s+do|what\s+is\s+arogyasaathi|help|start|"
+    r"how\s+are\s+you(?:\s+doing)?"
+    r")[!.,?\s]*$",
+    re.IGNORECASE,
+)
 
 
 class HealthcareNavigationService:
@@ -210,7 +254,9 @@ class HealthcareNavigationService:
                 raise TypeError(f"provider must be an LLMProvider, got {type(provider).__name__}.")
             self._provider = provider
         else:
-            self._provider = create_default_mock_provider()
+            from app.synthesis.llm_provider import MockLLMProvider
+
+            self._provider = MockLLMProvider(provider_name="mock", synthesize_offline=True)
 
         # 6. Generation Config
         if generation_config is not None:
@@ -262,26 +308,32 @@ class HealthcareNavigationService:
         cls,
         data_dir: Path | str | None = None,
         provider: LLMProvider | None = None,
+        retriever: BM25Retriever | HybridRetriever | Any | None = None,
         exclude_phc_pages: Sequence[int] = (51, 94, 95),
         excluded_chc_pages: Sequence[int] | None = None,
         excluded_sdh_dh_pages: Sequence[int] | None = None,
         excluded_pmjay_pages: Sequence[int] | None = None,
         sufficiency_policy: SufficiencyPolicy | None = None,
+        use_hybrid: bool = False,
+        embedding_model: Any | None = None,
     ) -> HealthcareNavigationService:
         """Construct a HealthcareNavigationService wired to production-indexed guidelines and schemes.
 
         Loads verified IPHS 2022 guidelines and official government schemes (PM-JAY, MJPJAY)
         into production DocumentRegistry, filters out unreliable table/administrative chunks,
-        promotes trusted chunks to is_indexed=True, and builds a production BM25Retriever.
+        promotes trusted chunks to is_indexed=True, and builds a production retriever (BM25 or Hybrid).
 
         Args:
             data_dir: Optional base data directory path.
-            provider: Optional LLMProvider. Defaults to deterministic MockLLMProvider.
+            provider: Optional LLMProvider. If omitted, checks GEMINI_API_KEY or defaults to mock.
+            retriever: Optional explicit retriever instance.
             exclude_phc_pages: PHC page numbers excluded from indexing due to flat table extraction.
             excluded_chc_pages: Optional CHC page numbers excluded from indexing.
             excluded_sdh_dh_pages: Optional SDH-DH page numbers excluded from indexing.
             excluded_pmjay_pages: Optional PM-JAY page numbers excluded from indexing.
             sufficiency_policy: Optional custom evidence sufficiency policy.
+            use_hybrid: Whether to enable HybridRetriever (combining BM25 and Semantic).
+            embedding_model: Optional custom EmbeddingModel for HybridRetriever.
 
         Returns:
             Fully configured, production-indexed HealthcareNavigationService.
@@ -296,6 +348,7 @@ class HealthcareNavigationService:
         return create_production_navigation_service(
             data_dir=data_dir,
             provider=provider,
+            retriever=retriever,
             excluded_phc_pages=exclude_phc_pages,
             excluded_chc_pages=excluded_chc_pages
             if excluded_chc_pages is not None
@@ -307,6 +360,8 @@ class HealthcareNavigationService:
             if excluded_pmjay_pages is not None
             else EXCLUDED_UNRELIABLE_PMJAY_PAGES,
             sufficiency_policy=sufficiency_policy,
+            use_hybrid=use_hybrid,
+            embedding_model=embedding_model,
         )
 
     def navigate(self, request: HealthcareQueryRequest | dict[str, Any]) -> ArogyaResponse:
@@ -384,10 +439,41 @@ class HealthcareNavigationService:
             )
 
         # ----------------------------------------------------------------------
-        # Step 2: Retrieval of Candidate Chunks
+        # Step 1.5: Conversational Greeting / Welcome Handling
+        # ----------------------------------------------------------------------
+        if _GREETING_REGEX.match(req.message.strip()):
+            welcome_text = GREETING_RESPONSES.get(lang_str, GREETING_RESPONSES["en"])
+            return NavigationResponse(
+                response_text=welcome_text,
+                category=ResponseCategory.NORMAL,
+                language=req.language,
+                is_emergency=False,
+                is_grounded=True,
+                citations=[],
+                explanation="Welcomed user with verified non-clinical public health navigation scope.",
+                correlation_id=req.correlation_id,
+            )
+
+        # ----------------------------------------------------------------------
+        # Step 2: Retrieval of Candidate Chunks (Adaptive Query Understanding)
         # ----------------------------------------------------------------------
         try:
-            search_results = self._retriever.search(req.message, top_k=5)
+            raw_results = self._retriever.search(req.message, top_k=5)
+            from app.retrieval.query_understanding import analyze_and_expand_query
+
+            understanding = analyze_and_expand_query(req.message, req.language)
+            if understanding.expanded_query != req.message:
+                exp_results = self._retriever.search(understanding.expanded_query, top_k=5)
+                # If raw results are strong (>= 25.0 score), preserve precise matches (e.g. specific criteria/norms)
+                # Otherwise, use domain-expanded results to boost colloquial or Indic queries
+                if not raw_results or (
+                    exp_results and exp_results[0].score > raw_results[0].score and raw_results[0].score < 25.0
+                ):
+                    search_results = exp_results
+                else:
+                    search_results = raw_results
+            else:
+                search_results = raw_results
         except Exception as exc:
             sanitized_exc = sanitize_error_message(str(exc))
             logger.warning("Retrieval component raised an error: %s", sanitized_exc)

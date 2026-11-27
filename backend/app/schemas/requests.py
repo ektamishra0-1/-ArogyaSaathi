@@ -9,35 +9,10 @@ the privacy and safety specifications:
 """
 
 import re
-from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-
-class SupportedLanguage(StrEnum):
-    """Supported languages for ArogyaSaathi navigation."""
-
-    EN = "en"
-    HI = "hi"
-    MR = "mr"
-
-    @classmethod
-    def _missing_(cls, value: object) -> "SupportedLanguage | None":
-        """Handle case-insensitive and common alias language representations."""
-        if isinstance(value, str):
-            normalized = value.strip().lower()
-            mapping = {
-                "en": cls.EN,
-                "english": cls.EN,
-                "hi": cls.HI,
-                "hindi": cls.HI,
-                "mr": cls.MR,
-                "marathi": cls.MR,
-            }
-            if normalized in mapping:
-                return mapping[normalized]
-        return None
-
+from app.safety.emergency_detector import SupportedLanguage
 
 # Correlation ID regex: allows safe alphanumeric characters, dashes, and underscores (max 64 chars)
 _CORRELATION_ID_REGEX = re.compile(r"^[a-zA-Z0-9_\-]{1,64}$")

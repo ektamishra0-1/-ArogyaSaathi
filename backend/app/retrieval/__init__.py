@@ -13,6 +13,7 @@ from app.retrieval.embedding_model import (
     EmbeddingModelLoadError,
     EmbeddingModelNotAvailableError,
     FakeEmbeddingModel,
+    GeminiEmbeddingModel,
     NonFiniteEmbeddingError,
     SentenceTransformerEmbeddingModel,
 )
@@ -63,6 +64,7 @@ __all__ = [
     "EmbeddingModelLoadError",
     "EmbeddingModelNotAvailableError",
     "FakeEmbeddingModel",
+    "GeminiEmbeddingModel",
     "HybridRetrievalError",
     "HybridRetriever",
     "HybridSearchResponse",

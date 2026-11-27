@@ -26,6 +26,7 @@ import hashlib
 import importlib
 import logging
 import math
+import os
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -558,3 +559,211 @@ class FakeEmbeddingModel(EmbeddingModel):
             rows.append(vec)
 
         return np.stack(rows, axis=0).astype(np.float32)
+
+
+# ==============================================================================
+# 5. Production Adapter: GeminiEmbeddingModel
+# ==============================================================================
+
+
+class GeminiEmbeddingModel(EmbeddingModel):
+    """Production embedding model adapter wrapping Google Gemini GenAI text-embedding-004.
+
+    Generates dense embeddings via the official google-genai SDK.
+    Credentials are read strictly from the GEMINI_API_KEY environment variable.
+    Supports dependency-injected client for reproducible unit testing.
+    """
+
+    DEFAULT_MODEL_ID = "text-embedding-004"
+    DEFAULT_DIMENSION = 768
+    DEFAULT_QUERY_PREFIX = ""
+    DEFAULT_PASSAGE_PREFIX = ""
+
+    def __init__(
+        self,
+        model_id: str = DEFAULT_MODEL_ID,
+        dimension: int = DEFAULT_DIMENSION,
+        query_prefix: str = DEFAULT_QUERY_PREFIX,
+        passage_prefix: str = DEFAULT_PASSAGE_PREFIX,
+        client: Any = None,
+        normalize_embeddings: bool = True,
+    ) -> None:
+        """Initialize the GeminiEmbeddingModel adapter.
+
+        Args:
+            model_id: Gemini embedding model name (default: text-embedding-004).
+            dimension: Expected embedding vector dimension (default: 768).
+            query_prefix: Optional query prefix string.
+            passage_prefix: Optional passage prefix string.
+            client: Optional injected GenAI client for offline/unit tests.
+            normalize_embeddings: Whether to return L2-normalized vectors (default True).
+        """
+        if not isinstance(model_id, str) or not model_id.strip():
+            raise ValueError("model_id must be a non-empty string.")
+        if isinstance(dimension, bool) or not isinstance(dimension, int) or dimension <= 0:
+            raise ValueError("dimension must be a positive integer.")
+
+        self._model_id = model_id.strip()
+        self._dimension = dimension
+        self._query_prefix = query_prefix
+        self._passage_prefix = passage_prefix
+        self._client = client
+        self._normalize_embeddings = normalize_embeddings
+
+    @property
+    def model_id(self) -> str:
+        return self._model_id
+
+    @property
+    def dimension(self) -> int:
+        return self._dimension
+
+    @property
+    def query_prefix(self) -> str:
+        return self._query_prefix
+
+    @property
+    def passage_prefix(self) -> str:
+        return self._passage_prefix
+
+    def _get_or_create_client(self) -> Any:
+        if self._client is not None:
+            return self._client
+
+        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            raise EmbeddingModelNotAvailableError(
+                "GEMINI_API_KEY environment variable is not set or empty. "
+                "A valid Gemini API key is required to use GeminiEmbeddingModel."
+            )
+
+        try:
+            from google import genai
+
+            return genai.Client(api_key=api_key)
+        except ImportError as exc:
+            raise EmbeddingModelNotAvailableError(
+                "The 'google-genai' package is required for GeminiEmbeddingModel. "
+                "Install with: pip install google-genai"
+            ) from exc
+        except Exception as exc:
+            from app.synthesis.providers.gemini import sanitize_error_message
+
+            sanitized = sanitize_error_message(str(exc), extra_key=api_key)
+            raise EmbeddingModelLoadError(
+                f"Failed to initialize GenAI client: {sanitized}"
+            ) from None
+
+    def _validate_and_normalize(self, vector: np.ndarray) -> np.ndarray:
+        if not np.all(np.isfinite(vector)):
+            raise NonFiniteEmbeddingError(
+                "Generated embedding contains non-finite values (NaN or Inf)."
+            )
+        norm = float(np.linalg.norm(vector))
+        if norm <= 0.0 or math.isclose(norm, 0.0, abs_tol=1e-12):
+            raise NonFiniteEmbeddingError("Generated embedding has zero norm.")
+
+        if self._normalize_embeddings:
+            return (vector / norm).astype(np.float32)
+        return vector.astype(np.float32)
+
+    def embed_query(self, query: str) -> np.ndarray:
+        """Generate an L2-normalized 1D dense embedding for a search query."""
+        if not isinstance(query, str):
+            raise TypeError(f"Query must be a string, got {type(query).__name__}.")
+        if not query.strip():
+            raise ValueError("Query cannot be empty or whitespace-only.")
+
+        client = self._get_or_create_client()
+        prefixed_query = f"{self._query_prefix}{query.strip()}"
+
+        try:
+            response = client.models.embed_content(
+                model=self._model_id,
+                contents=prefixed_query,
+            )
+            embeddings = getattr(response, "embeddings", None)
+            if not embeddings:
+                raise EmbeddingInferenceError("Gemini API returned no embeddings.")
+            values = getattr(embeddings[0], "values", None)
+            if values is None:
+                raise EmbeddingInferenceError("Gemini embedding values are None.")
+            vec = np.asarray(values, dtype=np.float32)
+        except Exception as exc:
+            if isinstance(exc, (EmbeddingModelError, TypeError, ValueError)):
+                raise
+            from app.synthesis.providers.gemini import sanitize_error_message
+
+            raise EmbeddingInferenceError(
+                f"Gemini embedding inference failed: {sanitize_error_message(str(exc))}"
+            ) from None
+
+        if vec.shape != (self._dimension,):
+            raise EmbeddingDimensionMismatchError(
+                f"Query embedding shape mismatch: expected ({self._dimension},), got {vec.shape}."
+            )
+
+        return self._validate_and_normalize(vec)
+
+    def embed_passages(self, passages: Sequence[str]) -> np.ndarray:
+        """Generate L2-normalized dense embeddings for a sequence of document passages."""
+        if not isinstance(passages, Sequence) or isinstance(passages, (str, bytes)):
+            raise TypeError(
+                f"passages must be a sequence of strings, got {type(passages).__name__}."
+            )
+
+        if len(passages) == 0:
+            return np.empty((0, self._dimension), dtype=np.float32)
+
+        for idx, passage in enumerate(passages):
+            if not isinstance(passage, str):
+                raise TypeError(
+                    f"Passage at index {idx} must be a string, got {type(passage).__name__}."
+                )
+            if not passage.strip():
+                raise ValueError(f"Passage at index {idx} cannot be empty or whitespace-only.")
+
+        client = self._get_or_create_client()
+        prefixed = [f"{self._passage_prefix}{p.strip()}" for p in passages]
+
+        try:
+            response = client.models.embed_content(
+                model=self._model_id,
+                contents=prefixed,
+            )
+            embeddings = getattr(response, "embeddings", None)
+            if not embeddings or len(embeddings) != len(passages):
+                raise EmbeddingInferenceError(
+                    f"Gemini API returned {len(embeddings) if embeddings else 0} embeddings, "
+                    f"expected {len(passages)}."
+                )
+            matrix = np.asarray([e.values for e in embeddings], dtype=np.float32)
+        except Exception as exc:
+            if isinstance(exc, (EmbeddingModelError, TypeError, ValueError)):
+                raise
+            from app.synthesis.providers.gemini import sanitize_error_message
+
+            raise EmbeddingInferenceError(
+                f"Gemini embedding batch inference failed: {sanitize_error_message(str(exc))}"
+            ) from None
+
+        if matrix.shape != (len(passages), self._dimension):
+            raise EmbeddingDimensionMismatchError(
+                f"Passage embeddings shape mismatch: expected ({len(passages)}, {self._dimension}), "
+                f"got {matrix.shape}."
+            )
+
+        if not np.all(np.isfinite(matrix)):
+            raise NonFiniteEmbeddingError(
+                "Generated passage embeddings contain non-finite values."
+            )
+
+        normalized_rows: list[np.ndarray] = []
+        for idx in range(len(passages)):
+            row = matrix[idx]
+            norm = float(np.linalg.norm(row))
+            if norm <= 0.0 or math.isclose(norm, 0.0, abs_tol=1e-12):
+                raise NonFiniteEmbeddingError(f"Passage embedding at index {idx} has zero norm.")
+            normalized_rows.append(row / norm if self._normalize_embeddings else row)
+
+        return np.stack(normalized_rows, axis=0).astype(np.float32)

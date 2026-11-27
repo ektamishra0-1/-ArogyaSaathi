@@ -163,12 +163,14 @@ class MockLLMProvider(LLMProvider):
         strict_mode: bool = False,
         simulate_error: Exception | None = None,
         provider_name: str = "deterministic-mock",
+        synthesize_offline: bool = False,
     ) -> None:
         self._fixtures: dict[str, str] = dict(fixtures or {})
         self._default_response = default_response
         self._strict_mode = strict_mode
         self._simulate_error = simulate_error
         self._provider_name = provider_name
+        self._synthesize_offline = synthesize_offline
         self._call_history: list[dict[str, Any]] = []
 
     @property
@@ -249,6 +251,11 @@ class MockLLMProvider(LLMProvider):
             )
         elif self._default_response is not None:
             content = self._default_response
+            fixture_matched = False
+        elif self._synthesize_offline:
+            from app.synthesis.offline_navigator import synthesize_offline_navigation
+
+            content = synthesize_offline_navigation(raw_prompt)
             fixture_matched = False
         else:
             # Deterministic default fallback with explicit synthetic marker

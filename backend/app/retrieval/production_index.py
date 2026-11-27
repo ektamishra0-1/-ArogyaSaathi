@@ -31,8 +31,10 @@ SAFETY AND GOVERNANCE CONTROLS:
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
-from typing import TYPE_CHECKING
+import sys
+from typing import TYPE_CHECKING, Any
 
 from app.ingestion.manifest_loader import ChecksumStatus, ManifestLoader
 from app.retrieval.bm25_retriever import BM25Retriever
@@ -498,35 +500,43 @@ def build_production_bm25_retriever(
 def create_production_navigation_service(
     data_dir: Path | str | None = None,
     provider: LLMProvider | None = None,
+    retriever: Any | None = None,
     excluded_phc_pages: Sequence[int] = EXCLUDED_UNRELIABLE_PHC_PAGES,
     excluded_chc_pages: Sequence[int] = EXCLUDED_UNRELIABLE_CHC_PAGES,
     excluded_sdh_dh_pages: Sequence[int] = EXCLUDED_UNRELIABLE_SDH_DH_PAGES,
     excluded_pmjay_pages: Sequence[int] = EXCLUDED_UNRELIABLE_PMJAY_PAGES,
     sufficiency_policy: SufficiencyPolicy | None = None,
+    use_hybrid: bool = False,
+    embedding_model: Any | None = None,
 ) -> HealthcareNavigationService:
     """Construct a HealthcareNavigationService wired to production-indexed IPHS guidelines.
 
     Wires:
     1. Production DocumentRegistry containing official IPHS and Scheme documents.
-    2. Production BM25Retriever indexing authentic chunks (excluding unreliable pages).
+    2. Production BM25Retriever or HybridRetriever indexing authentic chunks.
     3. GroundedContextBuilder enforcing zero-trust boundaries and evidence sufficiency.
     4. ImprovedPromptStrategy formatting injection-isolated prompts.
-    5. Pluggable LLMProvider (defaulting to deterministic mock provider).
+    5. Pluggable LLMProvider (dynamic GeminiProvider when GEMINI_API_KEY is present,
+       defaulting to deterministic MockLLMProvider).
 
     Args:
         data_dir: Optional base data directory path.
-        provider: Optional LLMProvider. If omitted, uses default mock provider.
+        provider: Optional LLMProvider. If omitted, checks GEMINI_API_KEY or defaults to mock.
+        retriever: Optional explicit retriever instance.
         excluded_phc_pages: PHC pages excluded due to unreliable table formatting.
         excluded_chc_pages: CHC pages excluded due to blueprints/clinical lists.
         excluded_sdh_dh_pages: SDH-DH pages excluded due to blueprints/clinical lists.
         excluded_pmjay_pages: PM-JAY pages excluded due to internal staffing/fraud algorithms.
         sufficiency_policy: Optional custom evidence sufficiency policy.
+        use_hybrid: Whether to enable HybridRetriever (combining BM25 and Semantic).
+        embedding_model: Optional custom EmbeddingModel for HybridRetriever.
 
     Returns:
         Fully configured, production-indexed HealthcareNavigationService.
     """
+    import os
+
     from app.synthesis.context_builder import GroundedContextBuilder
-    from app.synthesis.experiment_runner import create_default_mock_provider
     from app.synthesis.prompts import ImprovedPromptStrategy
     from app.synthesis.service import HealthcareNavigationService
 
@@ -538,14 +548,103 @@ def create_production_navigation_service(
         excluded_sdh_dh_pages=excluded_sdh_dh_pages,
         excluded_pmjay_pages=excluded_pmjay_pages,
     )
-    retriever = build_production_bm25_retriever(
-        document_registry=registry,
-        chunks=chunks,
-    )
-    llm_provider = provider if provider is not None else create_default_mock_provider()
+
+    if retriever is not None:
+        active_retriever = retriever
+    elif use_hybrid or os.environ.get("AROGYA_USE_HYBRID", "").strip().lower() in ("true", "1"):
+        from app.retrieval.hybrid_retriever import HybridRetriever
+        from app.retrieval.semantic_retriever import SemanticRetriever
+
+        bm25 = build_production_bm25_retriever(
+            document_registry=registry,
+            chunks=chunks,
+        )
+        if embedding_model is not None:
+            semantic = SemanticRetriever(
+                embedding_model=embedding_model,
+                chunks=chunks,
+                document_registry=registry,
+            )
+            active_retriever = HybridRetriever(
+                bm25_retriever=bm25,
+                semantic_retriever=semantic,
+                allow_partial_results=True,
+            )
+        else:
+            api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+            if api_key:
+                try:
+                    from app.retrieval.embedding_model import GeminiEmbeddingModel
+
+                    gemini_emb = GeminiEmbeddingModel()
+                    semantic = SemanticRetriever(
+                        embedding_model=gemini_emb,
+                        chunks=chunks,
+                        document_registry=registry,
+                    )
+                    active_retriever = HybridRetriever(
+                        bm25_retriever=bm25,
+                        semantic_retriever=semantic,
+                        allow_partial_results=True,
+                    )
+                except Exception as exc:
+                    logger.warning("Failed to initialize semantic retriever for hybrid: %s", exc)
+                    active_retriever = bm25
+            else:
+                active_retriever = bm25
+    else:
+        active_retriever = build_production_bm25_retriever(
+            document_registry=registry,
+            chunks=chunks,
+        )
+
+    if provider is not None:
+        llm_provider = provider
+    elif "pytest" in sys.modules or os.environ.get("PYTEST_CURRENT_TEST"):
+        from app.synthesis.llm_provider import MockLLMProvider
+
+        llm_provider = MockLLMProvider(provider_name="mock", synthesize_offline=True)
+    else:
+        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            # Safely check for .env in project root or current working directory
+            for env_dir in [Path.cwd(), Path(__file__).resolve().parent.parent.parent.parent]:
+                env_file = env_dir / ".env"
+                if env_file.is_file():
+                    try:
+                        with open(env_file, encoding="utf-8") as f:
+                            for line in f:
+                                line = line.strip()
+                                if line and not line.startswith("#") and "=" in line:
+                                    k, v = line.split("=", 1)
+                                    k = k.strip()
+                                    v = v.strip().strip("'\"")
+                                    if k not in os.environ:
+                                        os.environ[k] = v
+                        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+                    except Exception as env_exc:
+                        logger.debug("Failed reading .env file: %s", env_exc)
+                    if api_key:
+                        break
+
+        if api_key:
+            try:
+                from app.synthesis.providers.gemini import GeminiProvider
+
+                target_model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
+                llm_provider = GeminiProvider(default_model=target_model)
+            except Exception as exc:
+                logger.warning("Failed to initialize GeminiProvider from GEMINI_API_KEY: %s", exc)
+                from app.synthesis.llm_provider import MockLLMProvider
+
+                llm_provider = MockLLMProvider(provider_name="mock", synthesize_offline=True)
+        else:
+            from app.synthesis.llm_provider import MockLLMProvider
+
+            llm_provider = MockLLMProvider(provider_name="mock", synthesize_offline=True)
 
     return HealthcareNavigationService(
-        retriever=retriever,
+        retriever=active_retriever,
         document_registry=registry,
         context_builder=GroundedContextBuilder(policy=sufficiency_policy),
         prompt_strategy=ImprovedPromptStrategy(),

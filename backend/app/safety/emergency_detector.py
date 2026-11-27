@@ -32,7 +32,30 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.requests import SupportedLanguage
+
+class SupportedLanguage(StrEnum):
+    """Supported languages for ArogyaSaathi navigation."""
+
+    EN = "en"
+    HI = "hi"
+    MR = "mr"
+
+    @classmethod
+    def _missing_(cls, value: object) -> "SupportedLanguage | None":
+        """Handle case-insensitive and common alias language representations."""
+        if isinstance(value, str):
+            normalized = value.strip().lower()
+            mapping = {
+                "en": cls.EN,
+                "english": cls.EN,
+                "hi": cls.HI,
+                "hindi": cls.HI,
+                "mr": cls.MR,
+                "marathi": cls.MR,
+            }
+            if normalized in mapping:
+                return mapping[normalized]
+        return None
 
 
 class EmergencyIndicatorCategory(StrEnum):
@@ -120,6 +143,7 @@ _EMERGENCY_RULES: dict[
     EmergencyIndicatorCategory.SEVERE_BREATHING_DIFFICULTY: {
         SupportedLanguage.EN: [
             (r"\bcan(?:not|'?t)\s+breathe\b", "en_breath_cannot_breathe"),
+            (r"\bcant\s+breathe\b", "en_breath_cant_breathe"),
             (r"\bunable\s+to\s+breathe\b", "en_breath_unable_to_breathe"),
             (r"\bnot\s+breathing\b", "en_breath_not_breathing"),
             (r"\bstruggling\s+to\s+breathe\b", "en_breath_struggling_to_breathe"),
@@ -127,7 +151,15 @@ _EMERGENCY_RULES: dict[
             (r"\bchoking\b", "en_breath_choking"),
             (r"\bsuffocating\b", "en_breath_suffocating"),
             (r"\bsevere\s+shortness[-\s]+of[-\s]+breath\b", "en_breath_severe_shortness"),
+            (r"\bshortness[-\s]+of[-\s]+breath\b", "en_breath_shortness_of_breath"),
             (r"\bextreme\s+difficulty\s+breathing\b", "en_breath_extreme_difficulty"),
+            (r"\b(?:trouble|difficulty)\s+breathing\b", "en_breath_trouble_breathing"),
+            (r"\bhard\s+to\s+breathe\b", "en_breath_hard_to_breathe"),
+            (r"\bbreathless(?:ness)?\b", "en_breath_breathlessness"),
+            (r"\banaphylaxis\b", "en_breath_anaphylaxis"),
+            (r"\bsevere\s+allergic\s+reaction\b", "en_breath_severe_allergy"),
+            (r"\bthroat\s+(?:is\s+)?closing\b", "en_breath_throat_closing"),
+            (r"\b(?:throat\s+swelling|swelling\s+in\s+(?:the\s+)?throat)\b", "en_breath_throat_swelling"),
             (r"\b(?:lips|face)\s+turning\s+blue\b", "en_breath_cyanosis"),
         ],
         SupportedLanguage.HI: [
@@ -316,6 +348,15 @@ _EMERGENCY_RULES: dict[
             (r"\bcrushing\s+chest\s+pain\b", "en_chest_crushing_pain"),
             (r"\bheavy\s+chest\s+pressure\b", "en_chest_heavy_pressure"),
             (r"\bheart[-\s]+attack\b", "en_chest_heart_attack"),
+            (r"\b(?:pain|ache|aching|hurting)\s+in\s+(?:my\s+|the\s+)?chest\b", "en_chest_pain_in_chest"),
+            (r"\bchest\s+(?:is\s+)?(?:painful|aching|hurting)\b", "en_chest_hurting"),
+            (r"\bchest\s+pain\b", "en_chest_pain_direct"),
+            (r"\bchest\s+(?:feels\s+)?tight(?:ness)?\b", "en_chest_tightness"),
+            (r"\b(?:tightness|pressure|heaviness|squeezing)\s+in\s+(?:my\s+|the\s+)?chest\b", "en_chest_pressure_sensation"),
+            (r"\b(?:chest\s+pressure|pressure\s+in\s+chest)\b", "en_chest_pressure_direct"),
+            (r"\bpain\s+(?:radiating|spreading)\s+to\s+(?:my\s+|the\s+)?(?:left\s+)?arm\b", "en_chest_pain_radiating"),
+            (r"\bheart\s+(?:hurting|pain)\b", "en_chest_heart_pain"),
+            (r"\bmy\s+chest\s+(?:is\s+)?hurting\b", "en_chest_my_chest_hurting"),
         ],
         SupportedLanguage.HI: [
             (
@@ -328,17 +369,36 @@ _EMERGENCY_RULES: dict[
             ),
             (r"सीने\s+में\s+भारी\s+दबाव", "hi_chest_heavy_pressure"),
             (r"हार्ट[-\s]+अटैक", "hi_chest_heart_attack"),
+            (r"सीने\s+में\s+दर्द(?:\s+हो\s+रहा)?", "hi_chest_pain_direct"),
+            (r"छाती\s+में\s+दर्द(?:\s+हो\s+रहा)?", "hi_chest_pain_chhati_direct"),
+            (r"सीने\s+में\s+(?:भारीपन|जलन|खिंचाव|दबाव)", "hi_chest_discomfort"),
+            (r"छाती\s+में\s+(?:भारीपन|जलन|खिंचाव|दबाव)", "hi_chhati_discomfort"),
+            (r"सीना\s+दुख\s+रहा", "hi_chest_seena_dukh_raha"),
+            (r"छाती\s+दुख\s+रही", "hi_chest_chhati_dukh_rahi"),
             # Conservative Romanized Hindi patterns
             (
-                r"\b(?:seene|chhati|chaati)\s+me(?:in)?\s+(?:tez|bahut|severe)\s+dard\b",
+                r"\b(?:seene|chhati|chaati|sine)\s+me(?:in)?\s+(?:tez|bahut|severe)\s+dard\b",
                 "hi_roman_chest_severe_pain",
             ),
+            (
+                r"\b(?:seene|chhati|chaati|sine)\s+me(?:in)?\s+dard(?:\s+ho\s+raha)?\b",
+                "hi_roman_chest_pain_direct",
+            ),
+            (r"\b(?:seena|chhati)\s+dukh\s+raha\b", "hi_roman_chest_dukh_raha"),
+            (r"\bchest\s+pain\b", "hi_roman_chest_pain"),
+            (r"\bchest\s+(?:me|mein)\s+dard\b", "hi_roman_chest_me_dard"),
         ],
         SupportedLanguage.MR: [
             (r"छातीत\s+(?:तीव्र|प्रचंड|असह्य)\s+(?:वेदना|दुखणे)", "mr_chest_severe_pain"),
             (r"हार्ट[-\s]+अटॅक", "mr_chest_heart_attack"),
+            (r"(?:मला\s+)?छातीत\s+(?:खूप\s+)?दुख(?:त\s+आहे|ते|णे)", "mr_chest_dukhat_ahe"),
+            (r"छातीत\s+वेदना", "mr_chest_vedna"),
+            (r"छातीत\s+कळ", "mr_chest_kal"),
+            (r"छातीवर\s+(?:दडपण|दबाव|ओझे)", "mr_chest_pressure"),
+            (r"छातीत\s+भरून\s+आले", "mr_chest_heaviness"),
             # Conservative Romanized Marathi patterns
             (r"\bchhatit\s+(?:tivra\s+vedna|dukhne)\b", "mr_roman_chest_severe_pain"),
+            (r"\b(?:mala\s+)?chhatit\s+dukh(?:at\s+ahe|te|ne)\b", "mr_roman_chest_dukhat_ahe"),
         ],
     },
 }
@@ -377,12 +437,19 @@ _EXPLICIT_DENIAL_PATTERNS: list[tuple[str, EmergencyIndicatorCategory]] = [
         EmergencyIndicatorCategory.SEVERE_CHEST_PAIN,
     ),
     (
+        r"\b(?:no|not\s+having|don'?t\s+have)\s+pain\s+in\s+(?:my\s+|the\s+)?chest\b",
+        EmergencyIndicatorCategory.SEVERE_CHEST_PAIN,
+    ),
+    (r"\bno\s+chest\s+pain\b", EmergencyIndicatorCategory.SEVERE_CHEST_PAIN),
+    (r"\bchest\s+(?:is\s+)?not\s+hurting\b", EmergencyIndicatorCategory.SEVERE_CHEST_PAIN),
+    (
         r"\b(?:no|not\s+having|don'?t\s+have)\s+(?:difficulty\s+breathing|shortness\s+of\s+breath)\b",
         EmergencyIndicatorCategory.SEVERE_BREATHING_DIFFICULTY,
     ),
     (r"खून\s+नहीं\s+बह\s+रहा", EmergencyIndicatorCategory.SEVERE_BLEEDING),
     (r"सीने\s+में\s+दर्द\s+नहीं", EmergencyIndicatorCategory.SEVERE_CHEST_PAIN),
     (r"छातीत\s+(?:वेदना|दुखणे)\s+नाही", EmergencyIndicatorCategory.SEVERE_CHEST_PAIN),
+    (r"छातीत\s+दुखत\s+नाही", EmergencyIndicatorCategory.SEVERE_CHEST_PAIN),
     (r"रक्तस्राव\s+नाही", EmergencyIndicatorCategory.SEVERE_BLEEDING),
 ]
 
