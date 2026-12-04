@@ -88,7 +88,6 @@ OFFICIAL_IPHS_DOCUMENT_IDS: tuple[str, ...] = (
 OFFICIAL_SCHEME_DOCUMENT_IDS: tuple[str, ...] = (
     "pmjay_operational_guidelines",
     "pmjay_pmam_guidelines",
-    "mjpjay_integrated_guidelines",
     "mjpjay_gr_2025",
 )
 
@@ -199,8 +198,7 @@ def load_production_chunks(
     5. PM-JAY Operational Guidelines: verified chunks excluding internal SHA
        staffing rosters (pp. 13-16) and anti-fraud audit algorithms (pp. 81-96).
     6. PM-JAY PMAM Guidelines: all verified patient navigation chunks.
-    7. Maharashtra MJPJAY Integrated Guidelines: all verified universal coverage chunks.
-    8. Maharashtra MJPJAY GR 2025: all verified administrative implementation chunks.
+    7. Maharashtra MJPJAY GR 2025: all verified administrative implementation chunks.
 
     Promotes all eligible chunks to `is_indexed=True` while preserving complete
     provenance, page numbers, and chunk IDs.
@@ -367,28 +365,7 @@ def load_production_chunks(
         promoted = c.model_copy(update={"is_indexed": True})
         promoted_pmam_chunks.append(promoted)
 
-    # 7. Load Maharashtra MJPJAY Integrated Guidelines chunks
-    mjpjay_path = processed_dir / "mjpjay_integrated_guidelines_chunks.jsonl"
-    if not mjpjay_path.is_file():
-        raise ProductionIndexingError(
-            f"MJPJAY Integrated Guidelines chunks file not found at: {mjpjay_path}"
-        )
-
-    mjpjay_raw_chunks = deserialize_chunks_from_jsonl(mjpjay_path)
-    promoted_mjpjay_chunks: list[DocumentChunk] = []
-    for c in mjpjay_raw_chunks:
-        if c.document_id != "mjpjay_integrated_guidelines":
-            raise ProductionIndexingError(
-                f"Unexpected document_id '{c.document_id}' in MJPJAY Integrated Guidelines chunks file."
-            )
-        if not c.is_official_document or not c.is_verified:
-            raise ProductionIndexingError(
-                f"Chunk '{c.chunk_id}' violates official/verified trust invariants."
-            )
-        promoted = c.model_copy(update={"is_indexed": True})
-        promoted_mjpjay_chunks.append(promoted)
-
-    # 8. Load Maharashtra MJPJAY GR 2025 chunks
+    # 7. Load Maharashtra MJPJAY GR 2025 chunks
     gr_path = processed_dir / "mjpjay_gr_2025_chunks.jsonl"
     if not gr_path.is_file():
         raise ProductionIndexingError(f"MJPJAY GR 2025 chunks file not found at: {gr_path}")
@@ -414,12 +391,11 @@ def load_production_chunks(
         + promoted_v1_chunks
         + promoted_pmjay_chunks
         + promoted_pmam_chunks
-        + promoted_mjpjay_chunks
         + promoted_gr_chunks
     )
     logger.info(
         "Production chunks loaded: %d total (%d SHC-HWC, %d PHC, %d CHC, %d SDH-DH, "
-        "%d PM-JAY, %d PMAM, %d MJPJAY, %d MJPJAY-GR; "
+        "%d PM-JAY, %d PMAM, %d MJPJAY-GR; "
         "excluded: %d PHC, %d CHC, %d SDH-DH, %d PM-JAY).",
         len(all_chunks),
         len(promoted_v4_chunks),
@@ -428,7 +404,6 @@ def load_production_chunks(
         len(promoted_v1_chunks),
         len(promoted_pmjay_chunks),
         len(promoted_pmam_chunks),
-        len(promoted_mjpjay_chunks),
         len(promoted_gr_chunks),
         excluded_phc_count,
         excluded_chc_count,

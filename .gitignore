@@ -48,6 +48,8 @@ venv.bak/
 
 # Testing and Code Quality
 .pytest_cache/
+.pytest-tmp/
+pytest-cache-files-*/
 .coverage
 .coverage.*
 htmlcov/

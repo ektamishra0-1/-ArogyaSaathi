@@ -90,4 +90,7 @@ export interface ChatMessage {
   response?: ArogyaResponse;
   isError?: boolean;
   errorDetail?: string;
+  audioUrl?: string;
+  audioError?: string;
+  isGeneratingAudio?: boolean;
 }

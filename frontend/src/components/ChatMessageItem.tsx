@@ -9,12 +9,22 @@ import { CitationsList } from "./CitationsList.tsx";
 
 interface ChatMessageItemProps {
   message: ChatMessage;
+  onRetryAudio?: (message: ChatMessage) => void;
 }
 
-export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message }) => {
+export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message, onRetryAudio }) => {
   const formatTime = (date: Date) => {
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
+
+  const audioControls = message.audioUrl || message.audioError || message.isGeneratingAudio ? (
+    <div className="answer-audio">
+      {message.audioUrl && <audio controls preload="none" src={message.audioUrl} aria-label="Play spoken answer" />}
+      {message.isGeneratingAudio && <span role="status">Generating spoken answer…</span>}
+      {message.audioError && <span role="status">{message.audioError}</span>}
+      {message.audioError && onRetryAudio && <button type="button" onClick={() => onRetryAudio(message)}>Retry audio</button>}
+    </div>
+  ) : null;
 
   // 1. User message bubble
   if (message.sender === "user") {
@@ -83,6 +93,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message }) => 
           </div>
 
           <div className="message-content">{emergencyResp.response_text}</div>
+          {audioControls}
 
           {emergencyResp.emergency_contacts &&
             emergencyResp.emergency_contacts.length > 0 && (
@@ -139,6 +150,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message }) => 
           </div>
 
           <div className="message-content">{abstentionResp.response_text}</div>
+          {audioControls}
 
           {abstentionResp.abstention_reason && (
             <div
@@ -189,6 +201,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message }) => 
         </div>
 
         <div className="message-content">{navResp.response_text}</div>
+        {audioControls}
 
         {navResp.citations && navResp.citations.length > 0 && (
           <CitationsList citations={navResp.citations} />

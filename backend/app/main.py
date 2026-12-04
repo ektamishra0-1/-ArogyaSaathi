@@ -13,21 +13,24 @@ import logging
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import Depends, FastAPI, Request, status
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+from pydantic import BaseModel, ConfigDict, Field
 
 from app import __version__
 from app.schemas.requests import HealthcareQueryRequest
 from app.schemas.responses import ArogyaResponse
 from app.synthesis.providers.gemini import sanitize_error_message
 from app.synthesis.service import HealthcareNavigationService
+from app.synthesis.sarvam import MAX_AUDIO_BYTES, SarvamError, SarvamService
 
 logger = logging.getLogger(__name__)
+load_dotenv()
 
 
 # ==============================================================================
@@ -69,6 +72,12 @@ class RootMetadataResponse(BaseModel):
     docs_url: str = "/docs"
     health_url: str = "/api/v1/health"
     ui_url: str = "/ui"
+
+
+class VoiceSynthesisRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=2500)
+    language: Literal["en", "hi", "mr"]
 
 
 # ==============================================================================
@@ -128,6 +137,7 @@ def create_app(
         active_service = HealthcareNavigationService()
 
     app.state.service = active_service
+    app.state.sarvam_service = SarvamService()
 
     # 2. CORS Middleware
     app.add_middleware(
@@ -249,6 +259,47 @@ def create_app(
         """Process a healthcare navigation request and return a structured ArogyaResponse."""
         response = nav_service.navigate(request)
         return response
+
+    @app.post("/api/v1/voice/transcribe", tags=["Voice"])
+    async def transcribe_voice(
+        request: Request,
+        audio: UploadFile = File(...),
+        language_code: str = Form(default="unknown"),
+        duration_seconds: float = Form(..., gt=0, le=30),
+    ) -> dict[str, Any]:
+        """Transcribe a short audio clip while retaining the spoken language."""
+        allowed_types = {
+            "audio/webm", "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3",
+            "audio/mp4", "audio/aac", "audio/ogg", "audio/opus", "audio/flac",
+        }
+        media_type = (audio.content_type or "").split(";")[0].lower()
+        if media_type not in allowed_types:
+            raise HTTPException(status_code=415, detail="Upload a WebM, WAV, MP3, MP4, AAC, OGG, or FLAC audio recording.")
+        content = await audio.read(MAX_AUDIO_BYTES + 1)
+        if not content:
+            raise HTTPException(status_code=400, detail="The audio recording is empty.")
+        if len(content) > MAX_AUDIO_BYTES:
+            raise HTTPException(status_code=413, detail="The audio file exceeds the 15 MB upload limit.")
+        service: SarvamService = request.app.state.sarvam_service
+        try:
+            result = await service.transcribe(content, audio.filename or "recording.webm", media_type, language_code)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except SarvamError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return {"transcript": result.transcript, "language": result.language, "confidence": result.confidence}
+
+    @app.post("/api/v1/voice/synthesize", tags=["Voice"])
+    async def synthesize_voice(request: VoiceSynthesisRequest, http_request: Request) -> Response:
+        """Synthesize a chat response as MP3 audio using the matching language voice."""
+        service: SarvamService = http_request.app.state.sarvam_service
+        try:
+            audio = await service.synthesize(request.text, request.language)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except SarvamError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return Response(content=audio, media_type="audio/mpeg")
 
     # 5. Static Frontend Serving (when frontend/dist exists)
     frontend_dist = (Path(__file__).resolve().parent.parent.parent / "frontend" / "dist").resolve()

@@ -3,6 +3,8 @@ import {
   sendHealthcareQuery,
   fetchHealthStatus,
   APIError,
+  transcribeAudio,
+  synthesizeSpeech,
 } from "../services/api.ts";
 import {
   NavigationResponse,
@@ -19,6 +21,7 @@ describe("API Service: sendHealthcareQuery and fetchHealthStatus", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     globalThis.fetch = originalFetch;
   });
 
@@ -169,5 +172,29 @@ describe("API Service: sendHealthcareQuery and fetchHealthStatus", () => {
     const result = await fetchHealthStatus();
     expect(result.status).toBe("healthy");
     expect(result.provider).toBe("mock");
+  });
+
+  it("uploads voice audio and returns transcript and detected language", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ transcript: "नमस्ते", language: "hi", confidence: 0.97 }),
+    });
+    globalThis.fetch = fetchMock;
+    const result = await transcribeAudio(new Blob(["audio"], { type: "audio/webm" }), "unknown", 4);
+    expect(result).toEqual({ transcript: "नमस्ते", language: "hi", confidence: 0.97 });
+    expect(fetchMock.mock.calls[0][1]?.body).toBeInstanceOf(FormData);
+  });
+
+  it("fetches playable synthesized audio", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      blob: async () => new Blob(["mp3"], { type: "audio/mpeg" }),
+    });
+    globalThis.fetch = fetchMock;
+    vi.stubGlobal("URL", { createObjectURL: vi.fn().mockReturnValue("blob:answer") });
+    await expect(synthesizeSpeech("उत्तर", "hi")).resolves.toBe("blob:answer");
+    expect(fetchMock.mock.calls[0][0]).toContain("/api/v1/voice/synthesize");
   });
 });

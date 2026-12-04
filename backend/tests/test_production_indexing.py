@@ -45,10 +45,10 @@ class TestProductionRegistryPromotion:
     """Tests for load_production_registry."""
 
     def test_production_registry_promotes_both_iphs_documents(self) -> None:
-        """All eight official documents (4 IPHS + 4 Schemes) are verified and promoted to is_indexed=True."""
+        """All checksum-verified official documents are promoted to is_indexed=True."""
         registry = load_production_registry()
 
-        assert len(registry.documents) == 8
+        assert len(registry.documents) == 7
         doc_ids = {doc.document_id for doc in registry.documents}
         assert doc_ids == set(OFFICIAL_PRODUCTION_DOCUMENT_IDS)
 
@@ -84,9 +84,7 @@ class TestProductionRegistryPromotion:
         assert pmjay is not None
         assert pmjay.healthcare_domain == "GOVERNMENT_SCHEMES"
 
-        mjpjay = registry.get_document("mjpjay_integrated_guidelines")
-        assert mjpjay is not None
-        assert mjpjay.geographic_scope == "MAHARASHTRA"
+        assert registry.get_document("mjpjay_integrated_guidelines") is None
 
     def test_production_registry_rejects_missing_document(self) -> None:
         """Manifest missing an official document raises ProductionIndexingError."""
@@ -149,8 +147,8 @@ class TestProductionChunksLoadingAndTableExclusion:
         """Loads verified chunks from all 4 IPHS volumes and 4 Scheme documents with precise exclusions."""
         chunks = load_production_chunks()
 
-        # 497 (SHC-HWC) + 497 (PHC) + 618 (CHC) + 826 (SDH-DH) + 354 (PM-JAY) + 36 (PMAM) + 26 (MJPJAY) + 15 (GR) = 2,869
-        assert len(chunks) == 2869
+        # 497 + 497 + 618 + 826 + 354 + 36 + 15 = 2,843; unverified MJPJAY PDF is excluded.
+        assert len(chunks) == 2843
 
         v4_chunks = [c for c in chunks if c.document_id == "iphs_2022_shc_hwc_uhwc"]
         v3_chunks = [c for c in chunks if c.document_id == "iphs_2022_phc_uphc"]
@@ -167,7 +165,7 @@ class TestProductionChunksLoadingAndTableExclusion:
         assert len(v1_chunks) == 826
         assert len(pmjay_chunks) == 354
         assert len(pmam_chunks) == 36
-        assert len(mjpjay_chunks) == 26
+        assert len(mjpjay_chunks) == 0
         assert len(gr_chunks) == 15
 
         # Verify all chunks are promoted to is_indexed=True
@@ -202,9 +200,9 @@ class TestProductionBM25Retriever:
     """Tests for build_production_bm25_retriever."""
 
     def test_production_bm25_retriever_initialization(self) -> None:
-        """BM25Retriever indexes all 2869 production chunks without dropping any."""
+        """BM25Retriever indexes all verified production chunks without dropping any."""
         retriever = build_production_bm25_retriever()
-        assert retriever.indexed_chunk_count == 2869
+        assert retriever.indexed_chunk_count == 2843
         assert retriever.vocabulary_size > 5000
         assert retriever.allow_unverified_dev_chunks is False
         assert retriever.offline_evaluation_mode is False
@@ -273,7 +271,7 @@ class TestProductionBM25Retriever:
             top_k=3,
         )
         assert len(mjpjay_results) >= 1
-        assert mjpjay_results[0].chunk.document_id == "mjpjay_integrated_guidelines"
+        assert mjpjay_results[0].chunk.document_id != "mjpjay_integrated_guidelines"
         assert mjpjay_results[0].chunk.is_indexed is True
 
 
@@ -285,8 +283,8 @@ class TestProductionServiceEndToEnd:
         service = create_production_navigation_service()
 
         assert service.document_registry is not None
-        assert len(service.document_registry.documents) == 8
-        assert service.retriever.indexed_chunk_count == 2869
+        assert len(service.document_registry.documents) == 7
+        assert service.retriever.indexed_chunk_count == 2843
 
         req = HealthcareQueryRequest(
             message="What immunization services are available at Sub-Health Centres?",
@@ -337,7 +335,7 @@ class TestProductionServiceEndToEnd:
         assert len(resp.citations) >= 1
 
         doc_ids = {c.document_id for c in resp.citations}
-        assert "mjpjay_integrated_guidelines" in doc_ids
+        assert "mjpjay_integrated_guidelines" not in doc_ids
 
     def test_production_service_emergency_precedence(self) -> None:
         """Emergency request immediately short-circuits in production service."""

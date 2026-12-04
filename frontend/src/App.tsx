@@ -8,6 +8,7 @@ import {
   sendHealthcareQuery,
   fetchHealthStatus,
   APIError,
+  synthesizeSpeech,
 } from "./services/api.ts";
 import { Header } from "./components/Header.tsx";
 import { DisclaimerBanner } from "./components/DisclaimerBanner.tsx";
@@ -44,14 +45,14 @@ export const App: React.FC = () => {
   }, []);
 
   const handleSendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, responseLanguage: SupportedLanguage = language, spoken = false) => {
       const userMessageId = `user_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       const userMsg: ChatMessage = {
         id: userMessageId,
         sender: "user",
         timestamp: new Date(),
         text,
-        language,
+        language: responseLanguage,
       };
 
       setMessages((prev) => [...prev, userMsg]);
@@ -60,7 +61,7 @@ export const App: React.FC = () => {
       try {
         const responseData: ArogyaResponse = await sendHealthcareQuery({
           message: text,
-          language,
+          language: responseLanguage,
         });
 
         const botMsg: ChatMessage = {
@@ -70,9 +71,18 @@ export const App: React.FC = () => {
           text: responseData.response_text,
           language: responseData.language,
           response: responseData,
+          isGeneratingAudio: spoken,
         };
 
         setMessages((prev) => [...prev, botMsg]);
+        if (spoken) {
+          try {
+            const audioUrl = await synthesizeSpeech(responseData.response_text, responseData.language);
+            setMessages((prev) => prev.map((message) => message.id === botMsg.id ? { ...message, audioUrl, isGeneratingAudio: false } : message));
+          } catch {
+            setMessages((prev) => prev.map((message) => message.id === botMsg.id ? { ...message, isGeneratingAudio: false, audioError: "Spoken audio could not be generated." } : message));
+          }
+        }
         setServerStatus("healthy");
       } catch (err: unknown) {
         let errorText = "Unable to process your request at this time.";
@@ -95,7 +105,7 @@ export const App: React.FC = () => {
           sender: "bot",
           timestamp: new Date(),
           text: errorText,
-          language,
+          language: responseLanguage,
           isError: true,
           errorDetail: detailText,
         };
@@ -109,7 +119,18 @@ export const App: React.FC = () => {
   );
 
   const handleResetChat = useCallback(() => {
+    messages.forEach((message) => { if (message.audioUrl) URL.revokeObjectURL(message.audioUrl); });
     setMessages([]);
+  }, [messages]);
+
+  const handleRetryAudio = useCallback(async (message: ChatMessage) => {
+    setMessages((prev) => prev.map((item) => item.id === message.id ? { ...item, isGeneratingAudio: true, audioError: undefined } : item));
+    try {
+      const audioUrl = await synthesizeSpeech(message.text, message.language);
+      setMessages((prev) => prev.map((item) => item.id === message.id ? { ...item, audioUrl, audioError: undefined, isGeneratingAudio: false } : item));
+    } catch {
+      setMessages((prev) => prev.map((item) => item.id === message.id ? { ...item, isGeneratingAudio: false, audioError: "Spoken audio could not be generated." } : item));
+    }
   }, []);
 
   const handleLanguageChange = useCallback((newLang: SupportedLanguage) => {
@@ -130,9 +151,11 @@ export const App: React.FC = () => {
         isLoading={isLoading}
         language={language}
         onSelectQuery={handleSendMessage}
+        onRetryAudio={handleRetryAudio}
       />
       <ChatInput
-        onSendMessage={handleSendMessage}
+        onSendMessage={(text) => handleSendMessage(text)}
+        onSendVoiceMessage={(text, detectedLanguage) => handleSendMessage(text, detectedLanguage, true)}
         isLoading={isLoading}
         language={language}
       />
