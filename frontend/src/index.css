@@ -623,6 +623,17 @@ body {
   gap: 0.4rem;
 }
 
+.voice-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.55rem; color: var(--text-muted); font-size: 0.8rem; }
+.voice-tools select { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.35rem 0.5rem; color: var(--text-main); background: white; }
+.btn-voice, .btn-voice-send, .voice-tools button, .answer-audio button { border: 1px solid var(--color-primary-border); border-radius: var(--radius-sm); padding: 0.45rem 0.7rem; color: var(--color-primary-dark); background: white; font-weight: 600; cursor: pointer; }
+.btn-voice.stop { border-color: var(--color-emergency-border); color: var(--color-emergency); }
+.btn-voice:disabled, .btn-voice-send:disabled { opacity: .55; cursor: not-allowed; }
+.recording-status { color: var(--color-emergency); font-weight: 700; }
+.voice-error { margin-top: 0.45rem; padding: 0.55rem 0.7rem; color: var(--color-emergency-text); background: var(--color-emergency-bg); border-radius: var(--radius-sm); font-size: .82rem; }
+.voice-error button { margin-left: .4rem; border: 0; text-decoration: underline; color: inherit; background: transparent; cursor: pointer; }
+.answer-audio { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; color: var(--text-muted); font-size: .8rem; }
+.answer-audio audio { width: min(100%, 360px); height: 38px; }
+
 .input-box-container {
   display: flex;
   align-items: flex-end;

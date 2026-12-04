@@ -467,14 +467,14 @@ class TestManifestLoaderAndIntegrity:
         )
 
     def test_registered_mjpjay_integrated_guidelines_integrity(self) -> None:
-        """The registered MJPJAY guidelines document exists on disk, matches its SHA-256, and is verified."""
+        """The suspect local copy remains explicitly unverified until the official PDF is restored."""
         loader = ManifestLoader()
         registry = loader.load_manifest()
         doc = registry.get_document("mjpjay_integrated_guidelines")
         assert doc is not None
 
         assert doc.is_downloaded is True
-        assert doc.is_verified is True
+        assert doc.is_verified is False
         assert doc.is_indexed is False
         assert doc.is_synthetic_demo is False
         assert doc.healthcare_domain == "GOVERNMENT_SCHEMES"
@@ -483,11 +483,8 @@ class TestManifestLoaderAndIntegrity:
         inspection = loader.inspect_local_file(doc)
         assert inspection.is_path_configured is True
         assert inspection.file_exists is True
-        assert inspection.checksum_status == ChecksumStatus.MATCH
-        assert inspection.calculated_sha256 == doc.expected_sha256
-        assert inspection.calculated_sha256 == (
-            "f2311a3a29ceb646c0472bb330104cbfe92fe24d52f0634373bad4c8c9412f82"
-        )
+        assert inspection.checksum_status == ChecksumStatus.MISMATCH
+        assert inspection.calculated_sha256 != doc.expected_sha256
 
     def test_registered_mjpjay_gr_2025_integrity(self) -> None:
         """The registered MJPJAY GR 2025 document exists on disk, matches its SHA-256, and is verified."""

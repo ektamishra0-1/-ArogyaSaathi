@@ -8,6 +8,7 @@ interface ChatMessageListProps {
   isLoading: boolean;
   language: SupportedLanguage;
   onSelectQuery: (query: string) => void;
+  onRetryAudio?: (message: ChatMessage) => void;
 }
 
 export const ChatMessageList: React.FC<ChatMessageListProps> = ({
@@ -15,6 +16,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   isLoading,
   language,
   onSelectQuery,
+  onRetryAudio,
 }) => {
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -38,7 +40,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
       aria-live="polite"
     >
       {messages.map((msg) => (
-        <ChatMessageItem key={msg.id} message={msg} />
+        <ChatMessageItem key={msg.id} message={msg} onRetryAudio={onRetryAudio} />
       ))}
 
       {isLoading && (

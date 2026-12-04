@@ -862,7 +862,7 @@ class TestProductionIndexingEndpoints:
         assert len(data["citations"]) >= 1
 
         doc_ids = {c["document_id"] for c in data["citations"]}
-        assert "mjpjay_integrated_guidelines" in doc_ids
+        assert "mjpjay_integrated_guidelines" not in doc_ids
 
     def test_production_chat_pmam_guidelines_answerable(
         self, production_client: TestClient
@@ -889,8 +889,8 @@ class TestProductionIndexingEndpoints:
         app = create_app(load_production_index=True)
         nav_service: HealthcareNavigationService = app.state.service
 
-        # Total chunks: 497 (SHC-HWC) + 497 (PHC) + 618 (CHC) + 826 (SDH-DH) + 354 (PM-JAY) + 36 (PMAM) + 26 (MJPJAY) + 15 (GR) = 2869
-        assert nav_service.retriever.indexed_chunk_count == 2869
+        # Total verified chunks: 497 + 497 + 618 + 826 + 354 + 36 + 15 = 2,843.
+        assert nav_service.retriever.indexed_chunk_count == 2843
 
         for chunk in nav_service.retriever._indexed_chunks:
             if chunk.document_id == "iphs_2022_phc_uphc":

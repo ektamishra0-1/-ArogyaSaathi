@@ -98,4 +98,45 @@ Development is organized into phased milestones documented in [docs/implementati
 ### Mock Provider First
 The project operates by default with `LLM_PROVIDER=mock`, allowing the full retrieval, emergency detection, schema validation, and citation pipeline to be tested deterministically without internet connectivity or third-party API keys.
 
+## Trilingual Voice Agent
+
+Voice input is transcribed by Sarvam Saaras v4 (`transcribe` mode), preserving Hindi, English, or Marathi. The transcript is reviewed in the existing composer and then sent to the same `/api/v1/chat` endpoint as typed input. That endpoint retains emergency detection, retrieval, citation checks, and abstention behavior. Sarvam Bulbul v4 Flash speaks the final response in its response language; long text is split at sentence boundaries and the MP3 chunks are concatenated in order. The browser never receives the Sarvam key.
+
+### Configure Sarvam
+
+Create a Sarvam API key from the [Sarvam dashboard](https://dashboard.sarvam.ai/) and set it only in the backend environment:
+
+```powershell
+Copy-Item .env.example .env
+# Set SARVAM_API_KEY in .env using your local secret manager/editor.
+```
+
+`.env` is ignored by Git. On Railway, add `SARVAM_API_KEY` under the backend service's Variables and redeploy. The checked-in Railway configuration does not contain or manage secrets. Voice endpoints return a clear unavailable response when the key is unset; ordinary text chat continues to work.
+
+### Run locally
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn app.main:app --reload --app-dir backend
+```
+
+In another terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open the Vite URL in a browser with microphone permission. Choose Auto detect or a specific voice language, record up to 30 seconds, stop, review/edit the transcript, then choose “Review and send voice transcript.” The normal text composer remains available. The answer text and citations appear as usual; use the audio player to listen or replay. If audio generation fails, use “Retry audio.”
+
+### Voice API
+
+- `POST /api/v1/voice/transcribe`: multipart `audio`, `language_code` (`unknown`, `hi-IN`, `en-IN`, or `mr-IN`), and `duration_seconds` (1–30); returns transcript, language, and detection confidence when available.
+- `POST /api/v1/voice/synthesize`: JSON `{ "text": "…", "language": "en|hi|mr" }`; returns playable MP3 bytes with `audio/mpeg` content type.
+
+The REST transcription API supports recordings up to 30 seconds. The UI stops at this limit and the API rejects a submitted duration above it; the upload cap is 15 MB. Browser microphone access requires HTTPS outside localhost. Supported output languages are Hindi (`hi-IN`), English (`en-IN`), and Marathi (`mr-IN`). Speaker IDs come from Sarvam's [Bulbul v4 Flash voice catalogue](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices). Sarvam usage is billed or quota-limited according to the account plan; check current [Sarvam pricing](https://www.sarvam.ai/pricing) before production use. Microphone testing and paid live Sarvam calls are not part of automated test runs.
+
 

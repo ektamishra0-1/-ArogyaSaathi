@@ -154,12 +154,12 @@
       "local_relative_path": "schemes/mjpjay_integrated_guidelines.pdf",
       "expected_sha256": "f2311a3a29ceb646c0472bb330104cbfe92fe24d52f0634373bad4c8c9412f82",
       "is_downloaded": true,
-      "is_verified": true,
-      "verification_basis": "Official scheme operational guidelines and Government Resolution (GR No. Mofuyo-2023/CR-160/Arogya-6 dated 28 July 2023, implemented 1 July 2024) issued by State Health Assurance Society (SHAS), Public Health Department, Government of Maharashtra. Establishes universal health coverage for all resident families across Maharashtra (Categories A to E, Yellow/Orange/White ration cards), Rs. 5 lakh cover per family, 1,356 packages, Arogyamitra role, and helplines 155388 and 1800 233 2200.",
+      "is_verified": false,
+      "verification_basis": null,
       "is_indexed": false,
       "is_synthetic_demo": false,
       "synthetic_demo_label": null,
-      "notes": "Official integrated MJPJAY 2.0 and AB PM-JAY guidelines for Maharashtra State."
+      "notes": "Excluded from production: local PDF SHA-256 does not match the registered expected checksum. Restore the authentic official file and verify its checksum before indexing."
     },
     {
       "document_id": "mjpjay_gr_2025",

@@ -6,6 +6,7 @@ import {
   ArogyaResponse,
   HealthcareQueryRequest,
   HealthStatusResponse,
+  SupportedLanguage,
 } from "../types/api.ts";
 
 // Configurable API base URL: defaults to empty string in development to leverage Vite proxy,
@@ -22,6 +23,48 @@ export class APIError extends Error {
     this.statusCode = statusCode;
     this.errorType = errorType;
   }
+}
+
+export interface VoiceTranscript {
+  transcript: string;
+  language: SupportedLanguage;
+  confidence: number | null;
+}
+
+export async function transcribeAudio(
+  audio: Blob,
+  languageCode: string,
+  durationSeconds: number,
+  baseUrl: string = DEFAULT_API_BASE
+): Promise<VoiceTranscript> {
+  const form = new FormData();
+  const extension = audio.type.includes("wav") ? "wav" : audio.type.includes("mp4") ? "mp4" : audio.type.includes("ogg") ? "ogg" : "webm";
+  form.append("audio", audio, `recording.${extension}`);
+  form.append("language_code", languageCode);
+  form.append("duration_seconds", String(durationSeconds));
+  const response = await fetch(`${baseUrl}/api/v1/voice/transcribe`, { method: "POST", body: form });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new APIError(data.detail || "Unable to transcribe this recording.", response.status, "voice_error");
+  }
+  return response.json();
+}
+
+export async function synthesizeSpeech(
+  text: string,
+  language: SupportedLanguage,
+  baseUrl: string = DEFAULT_API_BASE
+): Promise<string> {
+  const response = await fetch(`${baseUrl}/api/v1/voice/synthesize`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, language }),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new APIError(data.detail || "Unable to generate spoken audio.", response.status, "voice_error");
+  }
+  return URL.createObjectURL(await response.blob());
 }
 
 /**

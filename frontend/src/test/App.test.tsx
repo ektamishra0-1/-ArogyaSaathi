@@ -41,6 +41,7 @@ describe("ArogyaSaathi UI Component and Chat Flow Tests", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     globalThis.fetch = originalFetch;
   });
 
@@ -443,5 +444,49 @@ describe("ArogyaSaathi UI Component and Chat Flow Tests", () => {
       const parsed = JSON.parse(capturedBody!);
       expect(parsed.message).toBe("Line 1");
     });
+  });
+
+  it("records, transcribes, reviews, sends the existing chat request, and plays answer audio", async () => {
+    class MockRecorder {
+      static isTypeSupported = () => true;
+      mimeType = "audio/webm";
+      state: RecordingState = "recording";
+      ondataavailable: ((event: BlobEvent) => void) | null = null;
+      onstop: (() => void) | null = null;
+      start() {}
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable?.({ data: new Blob(["recorded audio"]) } as BlobEvent);
+        this.onstop?.();
+      }
+    }
+    vi.stubGlobal("MediaRecorder", MockRecorder);
+    vi.stubGlobal("URL", {
+      createObjectURL: vi.fn().mockReturnValue("blob:answer"),
+      revokeObjectURL: vi.fn(),
+    });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] }) },
+    });
+    globalThis.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url.includes("/api/v1/health")) return Promise.resolve({ ok: true, status: 200, json: async () => mockHealthSuccess });
+      if (url.includes("/api/v1/voice/transcribe")) return Promise.resolve({ ok: true, status: 200, json: async () => ({ transcript: "What public health services are available?", language: "en", confidence: 0.99 }) });
+      if (url.includes("/api/v1/chat")) return Promise.resolve({ ok: true, status: 200, json: async () => ({ response_text: "Visit your nearest public health facility.", category: "normal", language: "en", is_emergency: false, is_grounded: true, citations: [] }) });
+      if (url.includes("/api/v1/voice/synthesize")) return Promise.resolve({ ok: true, status: 200, blob: async () => new Blob(["spoken answer"], { type: "audio/mpeg" }) });
+      return Promise.reject(new Error(`Unknown request: ${url}`));
+    });
+
+    render(<App />);
+    await userEvent.click(screen.getByRole("button", { name: "Start voice recording" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Stop recording/ }));
+    await screen.findByText("Transcript ready · EN");
+    expect(screen.getByLabelText("Message ArogyaSaathi")).toHaveValue("What public health services are available?");
+    await userEvent.click(screen.getByRole("button", { name: "Review and send voice transcript" }));
+    await screen.findByText("Visit your nearest public health facility.");
+    await screen.findByLabelText("Play spoken answer");
+
+    const chatCall = vi.mocked(globalThis.fetch).mock.calls.find(([url]) => String(url).includes("/api/v1/chat"));
+    expect(JSON.parse(chatCall?.[1]?.body as string)).toMatchObject({ message: "What public health services are available?", language: "en" });
   });
 });
